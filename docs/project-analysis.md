@@ -90,7 +90,7 @@ No `tests/` directory exists anywhere in the repository (see §16, Technical Deb
 
 | Layer | Choice | Notes |
 |---|---|---|
-| Framework | **Next.js 16.2.7** | App Router, React Server Components, static export per route |
+| Framework | **Next.js 16.5.1** | App Router, React Server Components, static export per route |
 | Language | **TypeScript 5**, strict mode | `tsconfig.json`: `strict: true`, path alias `@/* -> src/*` |
 | UI runtime | **React 19.2.4** / React DOM 19.2.4 | |
 | Styling | **Tailwind CSS v4** (`@tailwindcss/postcss`) | CSS-first `@theme` config, no `tailwind.config.js` |

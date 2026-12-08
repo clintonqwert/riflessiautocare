@@ -4,6 +4,12 @@ Each release is tagged `vX.Y.Z` on `main` and published as a GitHub release. Mil
 
 ## Unreleased
 
+### 2026-12-08 — Security patch: Next.js 16.5.1
+
+- Next.js 16.3.6 → 16.5.1, with `eslint-config-next` to match. This clears the critical Next.js advisories published since 1.0.0. Two apply directly: a Server Actions denial of service (both forms submit through Server Actions) and SSRF in Image Optimization (`next/image` serves the site's photography). The others cover setups this site doesn't use — `use cache`, SVG through the image optimiser, Draft Mode, the Edge runtime, and self-hosting (it runs on Vercel) — and are cleared with the rest.
+- Lockfile-only fixes for the rest: `cross-spawn` (critical, Windows-only command injection), `zod` 4.6.7 (memory exhaustion while validating oversized collections), `source-map-js`, and the dev-only `vite`, `vitest`, and `minimatch` advisories.
+- `npm audit` reports 0 vulnerabilities, dev dependencies included. No change to content, routes, or behaviour: the same 21 static routes build, and the homepage stage renders.
+
 ### 2026-10-02 — Homepage car re-framed (#21)
 
 - Five of the seven acts in the homepage's scroll sequence are re-framed from the owner's own Stage Tuner session. The opening act now shows the whole front of the car instead of cropping the nose at the screen edge, and the reveal, finishes and invitation acts sit the car further into the right half, clear of the copy.
