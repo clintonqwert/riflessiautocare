@@ -98,6 +98,41 @@ the exact bug that made the windshield look missing.
 | `fill` | 0 – 4 | **Raising this flattens everything.** Keep low for contrast. |
 | `keyColor` / `bronzeColor` | — | Warm key + bronze rim is the brand look. |
 
+### Interaction — how the visitor plays with the scene
+
+The light follows the cursor, and the camera rests on each act while its copy
+is on screen so there is a still car to play the light across.
+
+| Value | Range | Effect |
+| --- | --- | --- |
+| `lightYaw` | −90 – 90 | Degrees the light turns as the cursor crosses the screen. The highlights slide *along the bodywork* rather than straight across the screen, so which way feels right is a judgement by eye — negative reverses it. |
+| `lightPitch` | −30 – 30 | Degrees it rises and falls with the cursor. Moving the cursor up raises the light, which also brightens the hood, so large values fight each act's exposure. |
+| `lightEase` | 1 – 12 | How tightly the light tracks the cursor. Low trails it lazily; high follows it closely. |
+| `hold` | 0 – 0.9 | Share of the scroll between two acts spent resting on each. 0 is the old continuous glide. Scroll to see a change. |
+
+How it works, for whoever changes it next:
+
+- **The light is the environment turning, not a light moving.** `StageDirector`
+  rotates `scene.environmentRotation`, so every reflection on the paint and the
+  plinth moves at once for the cost of one uniform. Moving a `Lightformer`
+  instead would re-bake the cube map every frame. Yaw turns about the vertical;
+  pitch tilts about the camera's own horizontal, so "up" stays up whichever side
+  of the car an act is shot from.
+- **The pointer is read on the window**, because the canvas sits behind the copy
+  with `pointer-events: none` (`light-input.ts`). The tuner carries
+  `data-light-ignore`, so reaching for a slider holds the light still. Touch is
+  ignored until the stage reaches phones.
+- **A hold is a flat stretch in the scroll-to-pose mapping** (`holds.ts`), not a
+  scroll lock. Each act's position is measured from the DOM on every
+  ScrollTrigger refresh, because acts carrying a slot are taller than a screen.
+- **The settle only goes forward** (`settle.ts`, constants in
+  `useScrollStory.ts`). When a wheel gesture stops within a quarter-screen *short*
+  of an act, the page glides onto it. It never pulls a reader back past where
+  they stopped, and keyboard and scrollbar scrolling never settle at all.
+  Lenis's own Snap plugin was tried first and rejected for that reason: "nearest
+  act" drags a slow reader back to the act they are leaving, and it ignores
+  touch entirely.
+
 ### Camera & backdrop
 
 | Value | Range | Effect |

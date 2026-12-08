@@ -11,9 +11,16 @@ import {
 } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Environment, Lightformer } from "@react-three/drei";
-import { MathUtils, Vector3, type MeshPhysicalMaterial } from "three";
+import {
+  Euler,
+  MathUtils,
+  Quaternion,
+  Vector3,
+  type MeshPhysicalMaterial,
+} from "three";
 import { getOpeningPose } from "@/lib/content/cinema";
 import { CarModel } from "./CarModel";
+import { lightInput } from "./light-input";
 import { Plinth } from "./Plinth";
 import { createSampledPose, samplePose } from "./pose";
 import { stageProgress } from "./scroll-progress";
@@ -64,6 +71,22 @@ function StageDirector({ materialRef }: { materialRef: MaterialRef }) {
     () => new Vector3(...getOpeningPose().target),
     [],
   );
+  // Scratch objects for steering the light — allocated once, then only ever
+  // changed through their own methods inside the frame loop.
+  const steer = useMemo(
+    () => ({
+      up: new Vector3(0, 1, 0),
+      forward: new Vector3(),
+      right: new Vector3(),
+      turn: new Quaternion(),
+      tilt: new Quaternion(),
+      rotation: new Euler(),
+    }),
+    [],
+  );
+  // The light's current angle in radians. It chases the pointer rather than
+  // jumping to it.
+  const angle = useRef({ yaw: 0, pitch: 0 });
 
   useFrame((state, delta) => {
     samplePose(stageProgress.current, sampled);
@@ -105,6 +128,33 @@ function StageDirector({ materialRef }: { materialRef: MaterialRef }) {
       camera.fov = stageConfig.camera.fov;
       camera.updateProjectionMatrix();
     }
+
+    // The light follows the pointer. Turning the baked environment moves every
+    // reflection on the body at once for the cost of one uniform; moving a
+    // Lightformer instead would re-bake the cube map on every frame. Yaw turns
+    // about the vertical, which reads as left/right from any side of the car;
+    // pitch tilts about the camera's own horizontal, so up stays up whichever
+    // angle the act is shot from.
+    const { interaction } = stageConfig;
+    const follow = 1 - Math.exp(-interaction.lightEase * Math.min(delta, 0.1));
+    const a = angle.current;
+    a.yaw = MathUtils.lerp(
+      a.yaw,
+      lightInput.x * MathUtils.degToRad(interaction.lightYaw),
+      follow,
+    );
+    a.pitch = MathUtils.lerp(
+      a.pitch,
+      lightInput.y * MathUtils.degToRad(interaction.lightPitch),
+      follow,
+    );
+    camera.getWorldDirection(steer.forward);
+    steer.right.crossVectors(steer.forward, steer.up).normalize();
+    steer.tilt.setFromAxisAngle(steer.right, a.pitch);
+    steer.turn.setFromAxisAngle(steer.up, a.yaw).multiply(steer.tilt);
+    state.scene.environmentRotation.copy(
+      steer.rotation.setFromQuaternion(steer.turn),
+    );
   });
 
   return null;

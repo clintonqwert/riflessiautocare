@@ -1,5 +1,29 @@
 # Riflessi decision log
 
+## 2026-12-08 — The homepage stage is played with, not just watched
+
+**Decision:** The visitor steers the light on the homepage car, and the camera rests on each act while its copy is on screen.
+
+- The light follows the pointer by rotating the baked environment (`scene.environmentRotation`), not by moving or re-baking a light.
+- The rest is a soft hold: a flat stretch in the scroll-to-pose mapping (`holds.ts`), plus a forward-only settle that glides a stopped wheel gesture onto an act just ahead (`settle.ts`).
+- There are no timed scroll locks and no snap-to-nearest.
+
+The owner chose the soft hold over "one act per swipe" and a timed lock, and wants the same interaction on phones (finger position steers the light), then a dirty → clean before/after on the model.
+
+**Reason:**
+
+- Rotating the environment moves every reflection on the paint for the cost of one uniform. Re-baking a moving `Lightformer` would render the cube map every frame, which a phone can't afford.
+- A timed lock is scroll-jacking: it works badly with assistive tech and stands between visitors and the booking form.
+- Lenis's Snap plugin was tried first and rejected:
+  - Snapping to the nearest act pulled a reader who scrolled gently from the hero straight back to the top.
+  - It ignores touch, which the phone version needs.
+
+**Consequence:**
+
+- Desktop only for now, because `capability.ts` still keeps phones and tablets off the stage. Bringing the stage to phones is the next PR, and it reverses that gate.
+- The feel is owner-tunable in the Stage Tuner's "Interaction" group (`docs/maintenance/STAGE-TUNING.md`).
+- The light's direction is judged by eye: on a curved body seen at three-quarters, the highlights slide along the panels rather than straight across the screen.
+
 ## 2026-10-06 — Releases are tagged on `main`
 
 **Decision:** Cut numbered releases the same way as Driftpilot. Each release is an annotated `vX.Y.Z` tag on the merge commit of its release PR, with a GitHub release whose notes come from that version's section of `11-release-notes.md`. `package.json` carries the latest release's version. The first is `v1.0.0`, tagged on the merge of #20 (`d07bc5f`) once the owner confirmed on 2026-10-06 that one real submission from each form had reached the inbox.

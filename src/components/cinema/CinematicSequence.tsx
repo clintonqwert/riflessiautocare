@@ -5,7 +5,8 @@ import { useCallback, useRef, useState, type ReactNode } from "react";
 import type { CinemaAct } from "@/lib/content/cinema";
 import { cn } from "@/lib/utils";
 import { useStageCapability } from "./capability";
-import { useScrollStory } from "./useScrollStory";
+import { usePointerLight } from "./light-input";
+import { ACT_ATTRIBUTE, useScrollStory } from "./useScrollStory";
 import { StageFallback } from "./StageFallback";
 
 // ssr:false has to live inside a Client Component for the code split to work
@@ -49,6 +50,7 @@ function ActPanel({
     <section
       id={act.id}
       aria-labelledby={headingId}
+      {...{ [ACT_ATTRIBUTE]: "" }}
       className={cn(
         "relative flex flex-col justify-center",
         // A full viewport per act is what gives the stage room to move behind
@@ -107,6 +109,7 @@ export function CinematicSequence({ acts, slots }: CinematicSequenceProps) {
     [],
   );
   useScrollStory(containerRef, cinematic, handleVisibility);
+  usePointerLight(cinematic);
 
   return (
     <div ref={containerRef} className="relative bg-surface">
