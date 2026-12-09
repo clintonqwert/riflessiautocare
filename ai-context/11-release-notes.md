@@ -4,13 +4,17 @@ Each release is tagged `vX.Y.Z` on `main` and published as a GitHub release. Mil
 
 ## Unreleased
 
-### 2026-12-08 — Play with the light on the homepage car
+### 2026-12-08 — Play with the light on the homepage car (#25)
 
 - On desktop, the light on the homepage car follows the cursor: move it and the reflections slide across the paint and the plinth.
 - The camera now rests on each act while its copy is on screen, so there's a still car to light. A wheel scroll that stops just short of an act glides onto it. Scrolling is never blocked or pulled backwards, and keyboard scrolling is unchanged.
 - The feel is tunable in the dev Stage Tuner ("Interaction"). No change to content, routes or booking. Phones and reduced-motion visitors still get the static page; bringing the stage to phones is next.
 
-### 2026-12-08 — Security patch: Next.js 16.5.1
+## v1.0.1 — 2026-12-08
+
+A patch release: the security fixes published since 1.0.0, and the re-framed homepage car. No change to content, routes, pricing, or booking.
+
+### 2026-12-08 — Security patch: Next.js 16.5.1 (#24)
 
 - Next.js 16.3.6 → 16.5.1, with `eslint-config-next` to match. This clears the critical Next.js advisories published since 1.0.0. Two apply directly: a Server Actions denial of service (both forms submit through Server Actions) and SSRF in Image Optimization (`next/image` serves the site's photography). The others cover setups this site doesn't use — `use cache`, SVG through the image optimiser, Draft Mode, the Edge runtime, and self-hosting (it runs on Vercel) — and are cleared with the rest.
 - Lockfile-only fixes for the rest: `cross-spawn` (critical, Windows-only command injection), `zod` 4.6.7 (memory exhaustion while validating oversized collections), `source-map-js`, and the dev-only `vite`, `vitest`, and `minimatch` advisories.

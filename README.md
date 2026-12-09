@@ -4,7 +4,7 @@
 
 This repository is the site at [riflessiautocare.ca](https://riflessiautocare.ca), built with Next.js 16, TypeScript, and Tailwind CSS v4 and deployed on Vercel. It is also **version 1 of a reusable Automotive Service Website Framework**: the next detailing or service business is a token and content swap, not a rebuild. The architecture is ported from the [Driftpilot](https://github.com/clintonqwert/driftpilot-site) codebase and hardened here.
 
-**Status:** 1.0.0, live since 2026-09-29. See the [release notes](ai-context/11-release-notes.md). The legal pages and some imagery still wait on the owner; [Known gaps](#known-gaps) lists them.
+**Status:** 1.0.1 (2026-12-08), live since 2026-09-29. See the [release notes](ai-context/11-release-notes.md). The legal pages and some imagery still wait on the owner; [Known gaps](#known-gaps) lists them.
 
 ---
 
