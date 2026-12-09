@@ -13,6 +13,12 @@
  */
 
 /**
+ * The most of each gap a hold may take. Below 1 so there is always some travel
+ * between two acts; the Stage Tuner's slider stops here too.
+ */
+export const MAX_HOLD = 0.9;
+
+/**
  * @param progress Raw scroll progress through the sequence, 0 → 1.
  * @param stations The progress value at which each act's section reaches the
  *   top of the viewport, ascending, one per act. Measured from the DOM because
@@ -36,8 +42,7 @@ export function applyHolds(
   if (p <= stations[0]) return 0;
   if (p >= stations[last]) return 1;
 
-  // Kept below 1 so there is always some travel between two acts.
-  const h = Math.min(Math.max(hold, 0), 0.95);
+  const h = Math.min(Math.max(hold, 0), MAX_HOLD);
 
   let i = last - 1;
   while (i > 0 && p < stations[i]) i--;

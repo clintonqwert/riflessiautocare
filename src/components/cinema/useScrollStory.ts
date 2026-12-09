@@ -3,17 +3,18 @@
 import { useEffect, useRef, type RefObject } from "react";
 import { applyHolds } from "./holds";
 import { stageProgress } from "./scroll-progress";
-import { settleTarget } from "./settle";
+import { createSettle } from "./settle";
 
 /** Marks each act's section, so the holds and the settle can measure it. */
 export const ACT_ATTRIBUTE = "data-act";
 
 /**
  * How far ahead an act can be, as a share of the viewport, for a stopped
- * scroll to glide onto it. See settle.ts — the glide only ever goes forward.
+ * wheel scroll to glide onto it. See settle.ts — the glide only ever goes
+ * forward, and only a wheel scroll is ever settled.
  */
 const SETTLE_REACH = 0.25;
-/** How long the page has to be still before it settles, in ms. */
+/** How long a wheel scroll has to be still before it settles, in ms. */
 const SETTLE_DELAY = 220;
 /** Length of the settling glide, in seconds. */
 const SETTLE_DURATION = 0.9;
@@ -124,44 +125,27 @@ export function useScrollStory(
         onUpdate: (self) => publish(self.progress),
       });
 
-      // Settling. Only a wheel or touch gesture arms it (Lenis reports those as
-      // "virtual-scroll"); keyboard and scrollbar scrolling never move the page
-      // anywhere it was not sent. Any new gesture also cancels a glide in
-      // progress — the visitor always has the last word.
-      let gesture = false;
-      let settling = false;
-      let settleTimer: ReturnType<typeof setTimeout> | undefined;
-
-      const onGesture = () => {
-        gesture = true;
-        settling = false;
-      };
-      const onScroll = () => {
-        if (!gesture || settling) return;
-        clearTimeout(settleTimer);
-        settleTimer = setTimeout(() => {
-          gesture = false;
-          const target = settleTarget(
-            lenis.scroll,
-            lenis.direction,
-            actTops,
-            window.innerHeight * SETTLE_REACH,
-          );
-          if (target === null) return;
-          settling = true;
-          lenis.scrollTo(target, {
-            duration: SETTLE_DURATION,
-            onComplete: () => {
-              settling = false;
-            },
-          });
-        }, SETTLE_DELAY);
-      };
-      lenis.on("virtual-scroll", onGesture);
-      lenis.on("scroll", onScroll);
+      // Settling: only a wheel scroll that Lenis is animating arms it, and a
+      // keyboard, scrollbar or touch scroll disarms it — those always land
+      // exactly where they were sent. Any wheel or touch during a glide hands
+      // control back to the visitor. The state machine and why it is shaped
+      // this way live in settle.ts, where the tests can reach it.
+      const settle = createSettle(lenis, {
+        acts: () => actTops,
+        reach: () => window.innerHeight * SETTLE_REACH,
+        delay: SETTLE_DELAY,
+        duration: SETTLE_DURATION,
+      });
+      // A key or a pointer press (the scrollbar, a link, a tap) is the
+      // visitor doing something else; a pending settle must not follow it.
+      const disarm = () => settle.cancel();
+      window.addEventListener("keydown", disarm);
+      window.addEventListener("pointerdown", disarm);
 
       teardown = () => {
-        clearTimeout(settleTimer);
+        window.removeEventListener("keydown", disarm);
+        window.removeEventListener("pointerdown", disarm);
+        settle.destroy();
         trigger.kill();
         gsap.ticker.remove(tick);
         gsap.ticker.lagSmoothing(500, 33);

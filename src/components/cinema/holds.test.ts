@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyHolds } from "./holds";
+import { applyHolds, MAX_HOLD } from "./holds";
 
 const uniform = [0, 0.25, 0.5, 0.75, 1];
 // Shaped like the real page: the services act carries a slot of cards, so its
@@ -59,6 +59,16 @@ describe("applyHolds", () => {
     for (const p of [0, 0.1, 0.33, 0.5, 0.8, 1]) {
       expect(applyHolds(p, uniform, 0)).toBeCloseTo(p, 10);
     }
+  });
+
+  it("caps the hold at MAX_HOLD, so there is always travel between acts", () => {
+    for (const p of [0.05, 0.18, 0.3, 0.42, 0.6, 0.8]) {
+      expect(applyHolds(p, uneven, 5)).toBe(applyHolds(p, uneven, MAX_HOLD));
+    }
+    // Midway between two acts, the camera is still moving.
+    const mid = applyHolds(0.18, uneven, MAX_HOLD);
+    expect(mid).toBeGreaterThan(1 / 6);
+    expect(mid).toBeLessThan(2 / 6);
   });
 
   it("clamps out-of-range input", () => {

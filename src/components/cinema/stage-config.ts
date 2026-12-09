@@ -119,10 +119,7 @@ export interface StageConfig {
     lightPitch: number;
     /** How quickly the light catches up with the pointer. Higher is snappier. */
     lightEase: number;
-    /**
-     * Share of the scroll between two acts spent resting on each, 0–0.95.
-     * See holds.ts.
-     */
+    /** Share of the scroll between two acts spent resting on each, 0 – `MAX_HOLD` (holds.ts). */
     hold: number;
   };
 }

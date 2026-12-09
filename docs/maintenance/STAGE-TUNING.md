@@ -126,12 +126,22 @@ How it works, for whoever changes it next:
   scroll lock. Each act's position is measured from the DOM on every
   ScrollTrigger refresh, because acts carrying a slot are taller than a screen.
 - **The settle only goes forward** (`settle.ts`, constants in
-  `useScrollStory.ts`). When a wheel gesture stops within a quarter-screen *short*
+  `useScrollStory.ts`). When a wheel scroll stops within a quarter-screen *short*
   of an act, the page glides onto it. It never pulls a reader back past where
-  they stopped, and keyboard and scrollbar scrolling never settle at all.
-  Lenis's own Snap plugin was tried first and rejected for that reason: "nearest
-  act" drags a slow reader back to the act they are leaving, and it ignores
-  touch entirely.
+  they stopped. Lenis's own Snap plugin was tried first and rejected for that
+  reason: "nearest act" drags a slow reader back to the act they are leaving,
+  and it ignores touch entirely.
+- **Only a wheel scroll Lenis is animating arms the settle** (`isScrolling ===
+  "smooth"`), never the raw input event. Lenis reports every wheel and touch
+  input as `virtual-scroll` — including a wheel up at the very top, a sideways
+  swipe, or a tap, which move nothing. Arming on those left the settle waiting,
+  and the next keyboard or scrollbar scroll glided. A `native` scroll, a key
+  press or a pointer press disarms it, so keyboard, scrollbar and touch
+  scrolling land exactly where they were sent.
+- **The direction is remembered, not read at the end.** Lenis's default easing
+  reaches 1 a few milliseconds before its animation completes, so its last frame
+  can report `direction: 0`. Reading the direction then dropped roughly one stop
+  in eight (more on 120 Hz screens).
 
 ### Camera & backdrop
 

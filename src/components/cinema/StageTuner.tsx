@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { MAX_HOLD } from "./holds";
 import { LIGHT_IGNORE_ATTRIBUTE } from "./light-input";
 import {
   livePoses,
@@ -142,7 +143,7 @@ const SECTIONS: { title: string; note: string; controls: Control[] }[] = [
         hint: "Low trails the cursor lazily; high tracks it tightly",
       },
       {
-        kind: "range", group: "interaction", key: "hold", label: "Act hold", min: 0, max: 0.9, step: 0.01,
+        kind: "range", group: "interaction", key: "hold", label: "Act hold", min: 0, max: MAX_HOLD, step: 0.01,
         hint: "Share of the scroll between two acts spent resting on each. Scroll to see it",
       },
     ],
