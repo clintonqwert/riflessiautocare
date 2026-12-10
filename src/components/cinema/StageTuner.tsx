@@ -1,9 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { MAX_HOLD } from "./holds";
 import { LIGHT_IGNORE_ATTRIBUTE } from "./light-input";
 import {
+  applyPoses,
+  applyStageConfig,
+  getStageProfile,
   livePoses,
   posesAsSource,
   resetPoses,
@@ -14,6 +17,7 @@ import {
   stageConfigAsSource,
   type StageConfig,
 } from "./stage-config";
+import { parseStageFile, serializeStageFile } from "./stage-file";
 
 /**
  * Development-only control panel for the homepage stage.
@@ -22,9 +26,36 @@ import {
  * behind a `process.env.NODE_ENV === "development"` check, which the bundler
  * resolves statically and eliminates.
  *
- * Workflow: drag until it looks right, press "Copy values", paste the result
- * over `STAGE_DEFAULTS` in stage-config.ts.
+ * Workflow: drag until it looks right, then "Copy values" (paste over
+ * `STAGE_DEFAULTS` and the poses) or "Download JSON" (hand the file over).
+ *
+ * Phones have their own camera positions, and this panel is most of a phone
+ * wide. So "Phone" opens the homepage in a phone-sized frame and points the
+ * same sliders at the stage inside it. The frame is an ordinary same-origin
+ * copy of the page: narrow, so it picks the phone layout and profile itself.
  */
+
+/** A running stage the sliders can drive: this page's, or the framed phone's. */
+const ownStage = {
+  config: stageConfig,
+  poses: livePoses,
+  profile: getStageProfile,
+  setStageValue,
+  setPoseValue,
+  applyStageConfig,
+  applyPoses,
+  resetStageConfig,
+  resetPoses,
+  stageConfigAsSource,
+  posesAsSource,
+};
+type Stage = typeof ownStage;
+
+type TunerWindow = Window & { __stage?: Stage };
+
+/** An iPhone in Safari, once its toolbar has slid away. See `COMPOSED_ASPECT`. */
+const PHONE_WIDTH = 390;
+const PHONE_HEIGHT = 745;
 
 type Group = keyof StageConfig;
 
@@ -170,17 +201,25 @@ const SECTIONS: { title: string; note: string; controls: Control[] }[] = [
  * the act you are editing.
  */
 function CameraEditor({
+  stage,
+  page,
   onChange,
   buttonClass,
 }: {
+  stage: Stage;
+  /** The document the stage is in, for jumping to an act. */
+  page: Document;
   onChange: () => void;
   buttonClass: string;
 }) {
   const [act, setAct] = useState(0);
-  const pose = livePoses[act];
+  const pose = stage.poses[act];
 
   const jump = () => {
-    document.getElementById(pose.id)?.scrollIntoView({ behavior: "smooth" });
+    // The first act is seen from the very top of the page, where the header
+    // still sits above it, not with its own top at the top of the screen.
+    if (act === 0) page.defaultView?.scrollTo({ top: 0, behavior: "smooth" });
+    else page.getElementById(pose.id)?.scrollIntoView({ behavior: "smooth" });
   };
 
   const axis = (key: "position" | "target", i: 0 | 1 | 2, label: string) => (
@@ -195,12 +234,12 @@ function CameraEditor({
       <input
         id={`tune-${key}-${i}`}
         type="range"
-        min={-26}
-        max={26}
+        min={-45}
+        max={45}
         step={0.05}
         value={pose[key][i]}
         onChange={(e) => {
-          setPoseValue(act, key, i, Number(e.target.value));
+          stage.setPoseValue(act, key, i, Number(e.target.value));
           onChange();
         }}
         className="mt-1 w-full accent-[var(--color-accent)]"
@@ -225,7 +264,7 @@ function CameraEditor({
         step={0.01}
         value={pose[key]}
         onChange={(e) => {
-          setPoseValue(act, key, Number(e.target.value));
+          stage.setPoseValue(act, key, Number(e.target.value));
           onChange();
         }}
         className="mt-1 w-full accent-[var(--color-accent)]"
@@ -241,7 +280,7 @@ function CameraEditor({
       </p>
 
       <div className="flex flex-wrap gap-1">
-        {livePoses.map((p, i) => (
+        {stage.poses.map((p, i) => (
           <button
             key={p.id}
             type="button"
@@ -278,60 +317,182 @@ function CameraEditor({
   );
 }
 
-function readValue(group: Group, key: string): number | string {
-  return (stageConfig[group] as Record<string, number | string>)[key];
+function readValue(stage: Stage, group: Group, key: string): number | string {
+  return (stage.config[group] as Record<string, number | string>)[key];
 }
 
-export function StageTuner() {
+/** The homepage at phone size, scaled down only if the window is short. */
+function PhonePreview({
+  hidden,
+  onStage,
+}: {
+  hidden: boolean;
+  onStage: (stage: Stage | null, page: Document | null) => void;
+}) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [scale, setScale] = useState(1);
+
+  useEffect(() => {
+    const fit = () => setScale(Math.min(1, (window.innerHeight - 32) / PHONE_HEIGHT));
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, []);
+
+  // The framed page publishes its stage once its own 3D chunk has loaded, and
+  // again with a new one if it reloads. Polling covers both.
+  useEffect(() => {
+    let current: Stage | null = null;
+    const timer = setInterval(() => {
+      const inner = frame.current?.contentWindow as TunerWindow | null | undefined;
+      const next = inner?.__stage ?? null;
+      if (next === current) return;
+      current = next;
+      onStage(next, next && inner ? inner.document : null);
+    }, 200);
+    return () => clearInterval(timer);
+  }, [onStage]);
+
+  return (
+    // Hidden rather than removed: unmounting would throw away the session.
+    <div
+      className={`fixed inset-0 z-[190] place-items-center bg-surface ${hidden ? "hidden" : "grid"}`}
+    >
+      <iframe
+        ref={frame}
+        src="/"
+        title="Phone preview"
+        width={PHONE_WIDTH}
+        height={PHONE_HEIGHT}
+        style={{ transform: `scale(${scale})` }}
+        className="box-content shrink-0 rounded-md border border-line-strong"
+      />
+    </div>
+  );
+}
+
+/**
+ * Inside the phone frame there is no panel, only the hook the outer page's
+ * panel drives.
+ */
+function FramedStage() {
+  useEffect(() => {
+    (window as TunerWindow).__stage = ownStage;
+    return () => {
+      delete (window as TunerWindow).__stage;
+    };
+  }, []);
+  return null;
+}
+
+interface StageTunerProps {
+  /** The phone preview is covering this page, so its own stage can rest. */
+  onPreviewChange: (previewing: boolean) => void;
+}
+
+export function StageTuner(props: StageTunerProps) {
+  return window.self === window.top ? <TunerPanel {...props} /> : <FramedStage />;
+}
+
+function TunerPanel({ onPreviewChange }: StageTunerProps) {
   const [open, setOpen] = useState(true);
   const [, forceRender] = useState(0);
   const [copied, setCopied] = useState(false);
+  const [view, setView] = useState<"desktop" | "phone">("desktop");
+  const [phoneOpened, setPhoneOpened] = useState(false);
+  const [phone, setPhone] = useState<{ stage: Stage; page: Document } | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const filePicker = useRef<HTMLInputElement>(null);
 
-  const update = (group: Group, key: string, value: number | string) => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    setStageValue(group as any, key as any, value as any);
-    if (group === "backdrop") {
-      document.documentElement.style.setProperty(
-        "--stage-backdrop-lift",
-        `${value}%`,
-      );
-    }
-    forceRender((n) => n + 1);
+  const handlePhoneStage = useCallback(
+    (stage: Stage | null, page: Document | null) =>
+      setPhone(stage && page ? { stage, page } : null),
+    [],
+  );
+
+  const show = (next: "desktop" | "phone") => {
+    setView(next);
+    if (next === "phone") setPhoneOpened(true);
+    setProblem(null);
+    onPreviewChange(next === "phone");
   };
 
-  const copy = async () => {
+  // `null` while the phone preview is still loading its stage.
+  const tuned = view === "phone" ? phone : { stage: ownStage, page: document };
+
+  const redraw = () => forceRender((n) => n + 1);
+
+  const update = (stage: Stage, group: Group, key: string, value: number | string) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    stage.setStageValue(group as any, key as any, value as any);
+    redraw();
+  };
+
+  const copy = async (stage: Stage) => {
     // Both halves: the look lives in stage-config.ts, the choreography in
     // cinema.ts, and a design session almost always touches each.
     await navigator.clipboard.writeText(
-      `${stageConfigAsSource()}\n\n/* --- camera poses, for src/lib/content/cinema.ts --- */\n${posesAsSource()}`,
+      `${stage.stageConfigAsSource()}\n\n/* --- camera poses, for src/lib/content/cinema.ts --- */\n${stage.posesAsSource()}`,
     );
     setCopied(true);
     setTimeout(() => setCopied(false), 1600);
   };
 
-  const reset = () => {
-    resetStageConfig();
-    resetPoses();
-    document.documentElement.style.removeProperty("--stage-backdrop-lift");
-    forceRender((n) => n + 1);
+  const download = (stage: Stage) => {
+    const text = serializeStageFile(stage.profile(), stage.config, stage.poses);
+    const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `stage-${stage.profile()}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const load = async (stage: Stage, file: File) => {
+    try {
+      const { config, poses } = parseStageFile(await file.text(), {
+        profile: stage.profile(),
+        config: stage.config,
+        poses: stage.poses,
+      });
+      stage.applyStageConfig(config);
+      stage.applyPoses(poses);
+      setProblem(null);
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : "That file could not be read.");
+    }
+    redraw();
+  };
+
+  const reset = (stage: Stage) => {
+    stage.resetStageConfig();
+    stage.resetPoses();
+    redraw();
   };
 
   const button =
     "rounded-sm border border-line-strong bg-overlay px-2.5 py-1 text-[11px] font-medium text-fg transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
+  const preview = phoneOpened && (
+    <PhonePreview hidden={view !== "phone"} onStage={handlePhoneStage} />
+  );
+
   if (!open) {
     return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className={`fixed bottom-4 right-4 z-[200] ${button}`}
-      >
-        Stage tuner
-      </button>
+      <>
+        {preview}
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className={`fixed bottom-4 right-4 z-[200] ${button}`}
+        >
+          Stage tuner
+        </button>
+      </>
     );
   }
 
-  return (
+  const panel = (
     <aside
       aria-label="Stage tuner (development only)"
       // Lenis hijacks wheel events for the whole page, which otherwise swallows
@@ -351,93 +512,173 @@ export function StageTuner() {
         </button>
       </div>
 
-      <CameraEditor onChange={() => forceRender((n) => n + 1)} buttonClass={button} />
+      <div
+        role="group"
+        aria-label="Screen to tune"
+        className="mb-3 grid grid-cols-2 gap-1"
+      >
+        {(["desktop", "phone"] as const).map((option) => (
+          <button
+            key={option}
+            type="button"
+            onClick={() => show(option)}
+            aria-pressed={view === option}
+            className={`rounded-sm border px-2 py-1 text-[11px] capitalize transition-colors ${
+              view === option
+                ? "border-accent bg-accent text-accent-fg"
+                : "border-line-strong bg-overlay text-muted hover:border-accent"
+            }`}
+          >
+            {option}
+          </button>
+        ))}
+      </div>
 
-      {/*
+      {!tuned && <p className="text-[11px] text-muted">Loading the phone preview…</p>}
+      {tuned && (
+        <>
+          <CameraEditor
+            stage={tuned.stage}
+            page={tuned.page}
+            onChange={redraw}
+            buttonClass={button}
+          />
+
+          {/*
         Collapsible, because the full panel is nearly three screens tall and a
         design session lives in one or two groups at a time. <details> rather
         than state: native, keyboard accessible, and it remembers nothing —
         which is right, since the useful default is everything open.
       */}
-      {SECTIONS.map((section) => (
-        <details key={section.title} open className="group mb-3">
-          <summary className="flex cursor-pointer list-none items-center justify-between rounded-sm py-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
-            <h2 className="font-sans text-xs font-semibold text-fg">
-              {section.title}
-            </h2>
-            <span
-              aria-hidden
-              className="text-[10px] text-muted transition-transform group-open:rotate-90"
-            >
-              ▸
-            </span>
-          </summary>
-          {section.note && (
-            <p className="mt-0.5 mb-2 text-[10px] leading-snug text-muted">
-              {section.note}
-            </p>
-          )}
-
-          {section.controls.map((control) => {
-            const id = `tune-${control.group}-${control.key}`;
-            const value = readValue(control.group, control.key);
-
-            return (
-              <div key={id} className="mt-2">
-                <label
-                  htmlFor={id}
-                  className="flex items-baseline justify-between gap-2 text-[11px] text-muted"
+          {SECTIONS.map((section) => (
+            <details key={section.title} open className="group mb-3">
+              <summary className="flex cursor-pointer list-none items-center justify-between rounded-sm py-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+                <h2 className="font-sans text-xs font-semibold text-fg">
+                  {section.title}
+                </h2>
+                <span
+                  aria-hidden
+                  className="text-[10px] text-muted transition-transform group-open:rotate-90"
                 >
-                  <span>{control.label}</span>
-                  <span className="font-mono text-[11px] text-fg">
-                    {typeof value === "number" ? value.toFixed(3).replace(/\.?0+$/, "") : value}
-                  </span>
-                </label>
+                  ▸
+                </span>
+              </summary>
+              {section.note && (
+                <p className="mt-0.5 mb-2 text-[10px] leading-snug text-muted">
+                  {section.note}
+                </p>
+              )}
 
-                {control.kind === "range" ? (
-                  <input
-                    id={id}
-                    type="range"
-                    min={control.min}
-                    max={control.max}
-                    step={control.step}
-                    value={Number(value)}
-                    onChange={(e) =>
-                      update(control.group, control.key, Number(e.target.value))
-                    }
-                    className="mt-1 w-full accent-[var(--color-accent)]"
-                  />
-                ) : (
-                  <input
-                    id={id}
-                    type="color"
-                    value={String(value)}
-                    onChange={(e) =>
-                      update(control.group, control.key, e.target.value)
-                    }
-                    className="mt-1 h-7 w-full cursor-pointer rounded-sm border border-line bg-transparent"
-                  />
-                )}
+              {section.controls.map((control) => {
+                const id = `tune-${control.group}-${control.key}`;
+                const value = readValue(tuned.stage, control.group, control.key);
 
-                {"hint" in control && control.hint && (
-                  <p className="mt-0.5 text-[10px] leading-snug text-muted/80">
-                    {control.hint}
-                  </p>
-                )}
-              </div>
-            );
-          })}
-        </details>
-      ))}
+                return (
+                  <div key={id} className="mt-2">
+                    <label
+                      htmlFor={id}
+                      className="flex items-baseline justify-between gap-2 text-[11px] text-muted"
+                    >
+                      <span>{control.label}</span>
+                      <span className="font-mono text-[11px] text-fg">
+                        {typeof value === "number"
+                          ? value.toFixed(3).replace(/\.?0+$/, "")
+                          : value}
+                      </span>
+                    </label>
 
-      <div className="sticky bottom-0 flex gap-2 border-t border-line bg-surface/95 pt-2">
-        <button type="button" onClick={copy} className={`${button} flex-1`}>
-          {copied ? "Copied ✓" : "Copy values"}
-        </button>
-        <button type="button" onClick={reset} className={button}>
-          Reset
-        </button>
-      </div>
+                    {control.kind === "range" ? (
+                      <input
+                        id={id}
+                        type="range"
+                        min={control.min}
+                        max={control.max}
+                        step={control.step}
+                        value={Number(value)}
+                        onChange={(e) =>
+                          update(
+                            tuned.stage,
+                            control.group,
+                            control.key,
+                            Number(e.target.value),
+                          )
+                        }
+                        className="mt-1 w-full accent-[var(--color-accent)]"
+                      />
+                    ) : (
+                      <input
+                        id={id}
+                        type="color"
+                        value={String(value)}
+                        onChange={(e) =>
+                          update(tuned.stage, control.group, control.key, e.target.value)
+                        }
+                        className="mt-1 h-7 w-full cursor-pointer rounded-sm border border-line bg-transparent"
+                      />
+                    )}
+
+                    {"hint" in control && control.hint && (
+                      <p className="mt-0.5 text-[10px] leading-snug text-muted/80">
+                        {control.hint}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </details>
+          ))}
+
+          <div className="sticky -bottom-3 border-t border-line bg-surface pt-2 pb-3">
+            {problem && (
+              <p role="alert" className="mb-2 text-[11px] text-fg">
+                {problem}
+              </p>
+            )}
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => download(tuned.stage)}
+                className={button}
+              >
+                Download JSON
+              </button>
+              <button
+                type="button"
+                onClick={() => filePicker.current?.click()}
+                className={button}
+              >
+                Load JSON
+              </button>
+              <button type="button" onClick={() => copy(tuned.stage)} className={button}>
+                {copied ? "Copied ✓" : "Copy values"}
+              </button>
+              <button type="button" onClick={() => reset(tuned.stage)} className={button}>
+                Reset
+              </button>
+            </div>
+            <input
+              ref={filePicker}
+              type="file"
+              accept="application/json,.json"
+              aria-label="Load a saved stage file"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                // Cleared so picking the same file again still counts as a change.
+                e.target.value = "";
+                if (file) void load(tuned.stage, file);
+              }}
+            />
+          </div>
+        </>
+      )}
     </aside>
+  );
+
+  return (
+    <>
+      {preview}
+      {panel}
+    </>
   );
 }

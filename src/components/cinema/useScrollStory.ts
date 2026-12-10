@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef, type RefObject } from "react";
+import { isTouchDevice } from "./capability";
 import { applyHolds } from "./holds";
 import { stageProgress } from "./scroll-progress";
 import { createSettle } from "./settle";
+import { detectStageProfile } from "./stage-profile";
 
 /** Marks each act's section, so the holds and the settle can measure it. */
 export const ACT_ATTRIBUTE = "data-act";
@@ -22,10 +24,15 @@ const SETTLE_DURATION = 0.9;
 /**
  * Drives the sequence from scroll position.
  *
- * GSAP ScrollTrigger owns progress; Lenis owns the feel of the scroll itself,
- * and settles the page onto an act when a scroll stops just short of one. Both
- * are dynamically imported so they land in the same lazy chunk as the scene —
- * a visitor on the static fallback never downloads either.
+ * GSAP ScrollTrigger owns progress; with a mouse or trackpad, Lenis owns the
+ * feel of the scroll itself, and settles the page onto an act when a scroll
+ * stops just short of one. Both are dynamically imported — a visitor on the
+ * static fallback never downloads either.
+ *
+ * Touch devices, and any window on the phone layout, keep native scrolling and
+ * never download Lenis. Gliding the page at the end of a flick means fighting
+ * the phone's own momentum and the visitor's thumb; the holds alone give them
+ * a still car to light.
  *
  * Raw progress passes through `applyHolds` before the stage reads it, so the
  * camera rests on each act while its copy is on screen (see holds.ts).
@@ -62,28 +69,21 @@ export function useScrollStory(
     );
     observer.observe(container);
 
-    void (async () => {
-      // The stage config rides in this lazy chunk too (the scene imports it
+    const start = async () => {
+      const native = isTouchDevice() || detectStageProfile() === "phone";
+      // The stage config rides in a lazy chunk too (the scene imports it
       // anyway). A static import here would put it, and the act content it
-      // reads, in the homepage bundle every phone downloads.
-      const [{ default: Lenis }, { gsap }, { ScrollTrigger }, { stageConfig }] =
+      // reads, in the homepage bundle every visitor downloads.
+      const [{ gsap }, { ScrollTrigger }, { stageConfig }, lenisModule] =
         await Promise.all([
-          import("lenis"),
           import("gsap"),
           import("gsap/ScrollTrigger"),
           import("./stage-config"),
+          native ? null : import("lenis"),
         ]);
       if (disposed) return;
 
       gsap.registerPlugin(ScrollTrigger);
-
-      const lenis = new Lenis({ duration: 1.05, smoothWheel: true });
-      const tick = (time: number) => lenis.raf(time * 1000);
-
-      lenis.on("scroll", ScrollTrigger.update);
-      gsap.ticker.add(tick);
-      // GSAP's lag smoothing fights Lenis' own frame pacing.
-      gsap.ticker.lagSmoothing(0);
 
       const acts = Array.from(
         container.querySelectorAll<HTMLElement>(`[${ACT_ATTRIBUTE}]`),
@@ -113,6 +113,11 @@ export function useScrollStory(
         );
       };
 
+      // Before the trigger, so Lenis is running when it first measures.
+      const lenis = lenisModule
+        ? new lenisModule.default({ duration: 1.05, smoothWheel: true })
+        : null;
+
       const trigger = ScrollTrigger.create({
         trigger: container,
         start: "top top",
@@ -124,6 +129,17 @@ export function useScrollStory(
         },
         onUpdate: (self) => publish(self.progress),
       });
+
+      if (!lenis) {
+        teardown = () => trigger.kill();
+        return;
+      }
+
+      const tick = (time: number) => lenis.raf(time * 1000);
+      lenis.on("scroll", ScrollTrigger.update);
+      gsap.ticker.add(tick);
+      // GSAP's lag smoothing fights Lenis' own frame pacing.
+      gsap.ticker.lagSmoothing(0);
 
       // Settling: only a wheel scroll that Lenis is animating arms it, and a
       // keyboard, scrollbar or touch scroll disarms it — those always land
@@ -151,7 +167,10 @@ export function useScrollStory(
         gsap.ticker.lagSmoothing(500, 33);
         lenis.destroy();
       };
-    })();
+    };
+    // If a chunk fails to download the page simply keeps native scrolling, and
+    // the car rests on its opening position.
+    start().catch(() => {});
 
     return () => {
       disposed = true;

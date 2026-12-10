@@ -1,5 +1,6 @@
 import { NERO } from "@/lib/design-tokens";
 import { getCinemaActs } from "@/lib/content/cinema";
+import { detectStageProfile, PHONE_QUERY, type StageProfile } from "./stage-profile";
 
 /**
  * Every tunable value for the homepage stage, in one place.
@@ -8,6 +9,10 @@ import { getCinemaActs } from "@/lib/content/cinema";
  * (`StageTuner`) mutates a live copy so the scene can be adjusted by hand;
  * "Copy values" there prints a block to paste back over `STAGE_DEFAULTS`.
  * Production always uses the defaults — the panel is compiled out.
+ *
+ * There are two profiles (`stage-profile.ts`). "desktop" is `STAGE_DEFAULTS`
+ * with each act's `pose`; "phone" lays `PHONE_OVERRIDES` over those defaults
+ * and uses each act's `phonePose`.
  */
 
 export interface StageConfig {
@@ -179,7 +184,7 @@ export const STAGE_DEFAULTS: StageConfig = {
     bronzeColor: NERO.accent,
   },
   camera: { fov: 30 },
-  backdrop: { lift: 86 },
+  backdrop: { lift: 82 },
   interaction: {
     lightYaw: 40,
     lightPitch: 10,
@@ -187,6 +192,42 @@ export const STAGE_DEFAULTS: StageConfig = {
     hold: 0.4,
   },
 };
+
+type StageOverrides = { [G in keyof StageConfig]?: Partial<StageConfig[G]> };
+
+/**
+ * Only what a phone does differently. Anything absent — the paint, the trim,
+ * the lighting — is shared with desktop, so retuning those changes both.
+ */
+export const PHONE_OVERRIDES: StageOverrides = {
+  // A tall, narrow screen at desktop's 30° needs the camera half again as far
+  // away, which flattens the car.
+  camera: { fov: 42 },
+  // A thumb-flick covers a lot of page, so each act rests for longer.
+  interaction: { hold: 0.55 },
+};
+
+/**
+ * The narrowest screen each profile's camera positions are framed for, as
+ * width ÷ height. Narrower ones get a wider view instead of a cropped car —
+ * see fit-fov.ts. An upright tablet is the main case.
+ */
+export const COMPOSED_ASPECT: Record<StageProfile, number> = {
+  desktop: 1.25,
+  // An iPhone in Safari: the toolbars leave about 745 of its 844 points.
+  phone: 390 / 745,
+};
+
+/** A fresh copy of a profile's shipped values. */
+export function stageDefaultsFor(profile: StageProfile): StageConfig {
+  const config = clone(STAGE_DEFAULTS);
+  if (profile === "phone") {
+    for (const group of Object.keys(PHONE_OVERRIDES) as (keyof StageConfig)[]) {
+      Object.assign(config[group], PHONE_OVERRIDES[group]);
+    }
+  }
+  return config;
+}
 
 export function cloneStageConfig(config: StageConfig = stageConfig): StageConfig {
   return clone(config);
@@ -205,11 +246,18 @@ function clone(config: StageConfig): StageConfig {
   };
 }
 
+// Client-only in practice: this module rides in the lazy 3D chunk.
+let activeProfile = detectStageProfile();
+
+export function getStageProfile(): StageProfile {
+  return activeProfile;
+}
+
 /**
- * The values the scene actually reads. Identical to the defaults unless the
- * dev panel has changed something.
+ * The values the scene actually reads: the active profile's defaults, unless
+ * the dev panel has changed something.
  */
-export const stageConfig: StageConfig = clone(STAGE_DEFAULTS);
+export const stageConfig: StageConfig = stageDefaultsFor(activeProfile);
 
 type Listener = (changed: keyof StageConfig) => void;
 const listeners = new Set<Listener>();
@@ -229,21 +277,25 @@ export function setStageValue<G extends keyof StageConfig, K extends keyof Stage
   for (const listener of listeners) listener(group);
 }
 
-export function resetStageConfig(): void {
-  const fresh = clone(STAGE_DEFAULTS);
-  for (const group of Object.keys(fresh) as (keyof StageConfig)[]) {
-    Object.assign(stageConfig[group], fresh[group]);
+/** Replaces every live value and notifies the scene. */
+export function applyStageConfig(next: StageConfig): void {
+  for (const group of Object.keys(next) as (keyof StageConfig)[]) {
+    Object.assign(stageConfig[group], next[group]);
     for (const listener of listeners) listener(group);
   }
+}
+
+export function resetStageConfig(): void {
+  applyStageConfig(stageDefaultsFor(activeProfile));
 }
 
 /* ---------------------------------------------------------------------------
  * Camera choreography
  *
- * The seven poses are content (`lib/content/cinema.ts`), but they are also the
+ * The poses are content (`lib/content/cinema.ts`), but they are also the
  * thing most worth adjusting by eye. This is a mutable working copy the dev
  * panel edits; `pose.ts` samples from it. In production nothing writes to it,
- * so it stays byte-identical to the content module.
+ * so it stays identical to the content module.
  * ------------------------------------------------------------------------- */
 
 export interface LivePose {
@@ -254,17 +306,21 @@ export interface LivePose {
   finish: number;
 }
 
-function poseFromContent(): LivePose[] {
-  return getCinemaActs().map((act) => ({
-    id: act.id,
-    position: [...act.pose.position] as [number, number, number],
-    target: [...act.pose.target] as [number, number, number],
-    exposure: act.pose.exposure,
-    finish: act.pose.finish,
-  }));
+/** A fresh copy of a profile's shipped camera positions, one per act. */
+export function posesFor(profile: StageProfile): LivePose[] {
+  return getCinemaActs().map((act) => {
+    const pose = profile === "phone" ? act.phonePose : act.pose;
+    return {
+      id: act.id,
+      position: [...pose.position],
+      target: [...pose.target],
+      exposure: pose.exposure,
+      finish: pose.finish,
+    };
+  });
 }
 
-export const livePoses: LivePose[] = poseFromContent();
+export const livePoses: LivePose[] = posesFor(activeProfile);
 
 /** Dev-panel only. Mutates a pose in place and notifies the scene. */
 export function setPoseValue(
@@ -291,10 +347,24 @@ export function setPoseValue(
   for (const listener of listeners) listener("camera");
 }
 
-export function resetPoses(): void {
-  const fresh = poseFromContent();
-  livePoses.forEach((pose, i) => Object.assign(pose, fresh[i]));
+/** Replaces every live camera position and notifies the scene. */
+export function applyPoses(next: readonly LivePose[]): void {
+  livePoses.forEach((pose, i) => Object.assign(pose, next[i]));
   for (const listener of listeners) listener("camera");
+}
+
+export function resetPoses(): void {
+  applyPoses(posesFor(activeProfile));
+}
+
+// Crossing the breakpoint (a resized window, a rotated large phone) swaps the
+// whole profile. The camera then glides to its new position like any other.
+if (typeof window !== "undefined") {
+  window.matchMedia(PHONE_QUERY).addEventListener("change", () => {
+    activeProfile = detectStageProfile();
+    resetStageConfig();
+    resetPoses();
+  });
 }
 
 /** Serialises the live poses as a paste-ready block for `cinema.ts`. */

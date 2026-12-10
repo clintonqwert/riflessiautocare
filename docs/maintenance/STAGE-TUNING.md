@@ -23,13 +23,43 @@ usually lives in one or two groups.
 **If the panel does not appear**, the 3D stage is not active — the panel is
 only useful alongside it. `capability.ts` requires all of:
 
-- viewport ≥ 768 px wide
-- a fine pointer (mouse/trackpad, not touch)
 - `prefers-reduced-motion` not set
-- ≥ 4 CPU cores, ≥ 4 GB device memory
+- ≥ 4 CPU cores, and ≥ 4 GB device memory where the browser reports it
 - data saver off, and WebGL available
+- not a phone turned sideways (touch, landscape, 500 px tall or less)
 
-Widen the window or check your OS "reduce motion" setting first.
+Check your OS "reduce motion" setting first.
+
+### Tuning the phone version
+
+Phones have their own camera positions and scroll feel. Use a wide window and
+press **Phone** at the top of the panel: the homepage opens in a phone-sized
+frame (390 × 745, an iPhone in Safari without its toolbar) and the same sliders
+now drive the stage inside it. Move the mouse over the frame to steer the light
+and scroll it like a page. **Desktop** switches back; both sessions are kept
+until the page reloads.
+
+1. Pick an act, press **Jump**, and frame the car in the lower half, between
+   the copy and the booking bar.
+2. Set **Act hold**, **Light swing** and **Field of view** to taste.
+3. Press **Download JSON**. The file is `stage-phone.json`.
+
+**Reloading the page loses unsaved changes**, so download as you go. **Load
+JSON** picks a saved file back up.
+
+To ship a file, copy each entry in `poses` to that act's `phonePose` in
+`cinema.ts`, and put only the `config` values that differ from `STAGE_DEFAULTS`
+in `PHONE_OVERRIDES` (`stage-config.ts`). Everything else is shared with
+desktop, so a later change to the paint or the lighting reaches both.
+
+| Profile | Screens | Camera positions | Values |
+| --- | --- | --- | --- |
+| `phone` | below Tailwind's `md` | `phonePose` | `STAGE_DEFAULTS` + `PHONE_OVERRIDES` |
+| `desktop` | `md` and up, tablets included | `pose` | `STAGE_DEFAULTS` |
+
+A screen narrower than its positions were composed for (`COMPOSED_ASPECT`) gets
+a wider view rather than a cropped car (`fit-fov.ts`). Upright tablets are the
+main case.
 
 The panel is compiled out of production builds — the import sits behind a
 `process.env.NODE_ENV === "development"` branch that the bundler resolves at
@@ -120,11 +150,15 @@ How it works, for whoever changes it next:
   of the car an act is shot from.
 - **The pointer is read on the window**, because the canvas sits behind the copy
   with `pointer-events: none` (`light-input.ts`). The tuner carries
-  `data-light-ignore`, so reaching for a slider holds the light still. Touch is
-  ignored until the stage reaches phones.
+  `data-light-ignore`, so reaching for a slider holds the light still. Fingers
+  are read from touch events, because the browser cancels a touch *pointer* as
+  soon as it starts scrolling the page.
 - **A hold is a flat stretch in the scroll-to-pose mapping** (`holds.ts`), not a
   scroll lock. Each act's position is measured from the DOM on every
   ScrollTrigger refresh, because acts carrying a slot are taller than a screen.
+- **Touch devices and the phone layout have no settle, and no Lenis.** Scrolling
+  is the phone's own. Gliding the page after a flick would fight its momentum
+  and the visitor's thumb, so the hold alone does the work there.
 - **The settle only goes forward** (`settle.ts`, constants in
   `useScrollStory.ts`). When a wheel scroll stops within a quarter-screen *short*
   of an act, the page glides onto it. It never pulls a reader back past where

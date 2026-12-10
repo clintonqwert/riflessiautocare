@@ -4,11 +4,18 @@ Each release is tagged `vX.Y.Z` on `main` and published as a GitHub release. Mil
 
 ## Unreleased
 
+### The homepage car comes to phones and tablets
+
+- Phones and tablets now get the interactive car, and a finger steers the light while the page scrolls as normal. On phones the car sits below the copy, with its own camera positions and a longer rest on each act. Tablets use the desktop layout.
+- The car downloads only after the page has loaded, so the copy and the booking button are never kept waiting. It adds about 1.7 MB on phones.
+- Reduced-motion, data-saver and low-powered visitors, and phones turned sideways, keep the static page. If the car fails to download or the phone runs short of memory, the page carries on without it.
+- The dev Stage Tuner has a phone preview and can save and load a session as JSON. No change to copy, routes, or booking.
+
 ### 2026-12-08 — Play with the light on the homepage car (#25)
 
 - On desktop, the light on the homepage car follows the cursor: move it and the reflections slide across the paint and the plinth.
 - The camera now rests on each act while its copy is on screen, so there's a still car to light. A wheel scroll that stops just short of an act glides onto it. Scrolling is never blocked or pulled backwards, and keyboard scrolling is unchanged.
-- The feel is tunable in the dev Stage Tuner ("Interaction"). No change to content, routes or booking. Phones and reduced-motion visitors still get the static page; bringing the stage to phones is next.
+- The feel is tunable in the dev Stage Tuner ("Interaction"). No change to content, routes or booking. At this point phones and reduced-motion visitors still got the static page.
 
 ## v1.0.1 — 2026-12-08
 

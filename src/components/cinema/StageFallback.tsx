@@ -1,7 +1,7 @@
 /**
- * What every visitor sees when the WebGL stage is not loaded — reduced-motion,
- * phones, low-core devices, save-data, no WebGL, and the first paint on every
- * device before the capability check runs.
+ * What every visitor sees when the WebGL stage is not showing — reduced-motion,
+ * low-core devices, save-data, no WebGL, a stage that failed to load, and the
+ * first moments on every device while the car downloads.
  *
  * It is not an apology for the 3D scene: the same obsidian-and-bronze
  * reflection language, rendered with gradients that cost nothing. Server

@@ -89,7 +89,8 @@ A scroll-driven 3D stage, built to be re-skinned for other automotive trades
 ### What you change to adapt it
 
 1. **`src/lib/content/cinema.ts`** — the whole adaptation surface. Seven acts,
-   each pairing its copy with a camera pose, an exposure value, and a `finish`
+   each pairing its copy with a camera pose (`pose`, and `phonePose` for
+   phones), an exposure value, and a `finish`
    value (0 = bare corrected paint, 1 = cured coating). Rewrite the acts and
    you have a different business's story on the same rig.
 2. **The palette** in `globals.css` `@theme` (mirrored in `design-tokens.ts`).
@@ -108,8 +109,10 @@ length the array is.
    decoration layered behind it. Verify with `curl | grep` before shipping —
    if a headline only exists in WebGL, it does not exist.
 2. **Capability gates the import, not just the render.** `capability.ts`
-   decides before `next/dynamic` resolves, so a phone, a reduced-motion
-   visitor, or a save-data connection never downloads three/drei/gsap/lenis.
+   decides before `next/dynamic` resolves, so a reduced-motion visitor, a
+   save-data connection or an underpowered device never downloads
+   three/drei/gsap/lenis. Phones and tablets do get the stage, but only once the
+   page has loaded and gone idle, and never Lenis.
 3. **`ssr: false` stays inside a Client Component** — required for the code
    split to actually happen (`next/dist/docs/01-app/02-guides/lazy-loading.md`).
 4. **One `useFrame` owner.** `StageDirector` samples the pose once per frame and
@@ -128,6 +131,9 @@ length the array is.
    assistive tech and find-in-page behave best with.
 8. **The stage pauses off screen.** An IntersectionObserver flips `frameloop`
    to `never`; the page continues for several sections below the sequence.
+   **A broken stage never breaks the page.** `StageBoundary` catches a failed
+   download, a lost WebGL context rebuilds the scene twice at most, and either
+   way the fallback and the copy stay.
 9. **One asset, licensed and documented.** The car is a CC BY 4.0 model
    (`docs/maintenance/STAGE-MODEL.md`); the environment is still baked from
    `Lightformer` planes, so no HDR is fetched. The attribution the licence

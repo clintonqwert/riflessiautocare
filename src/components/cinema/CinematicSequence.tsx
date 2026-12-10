@@ -1,12 +1,14 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { CinemaAct } from "@/lib/content/cinema";
 import { cn } from "@/lib/utils";
-import { useStageCapability } from "./capability";
+import { useStageCapability, useStageLoadTiming } from "./capability";
 import { usePointerLight } from "./light-input";
 import { ACT_ATTRIBUTE, useScrollStory } from "./useScrollStory";
+import { useKeepPlace } from "./useKeepPlace";
+import { StageBoundary } from "./StageBoundary";
 import { StageFallback } from "./StageFallback";
 
 // ssr:false has to live inside a Client Component for the code split to work
@@ -23,6 +25,12 @@ const StageTuner =
       })
     : null;
 
+/**
+ * How many times the stage may be rebuilt after the browser drops its WebGL
+ * context. Past that the device is out of memory, and the fallback is kinder.
+ */
+const MAX_REBUILDS = 2;
+
 interface CinematicSequenceProps {
   acts: CinemaAct[];
   /**
@@ -33,14 +41,70 @@ interface CinematicSequenceProps {
   slots?: Partial<Record<string, ReactNode>>;
 }
 
+/**
+ * The scene, faded in once the car is there, and everything that can go wrong
+ * with it. Whatever happens in here, the page keeps its copy and the fallback.
+ */
+function StageLayer({
+  active,
+  onCoveredChange,
+  onFailed,
+}: {
+  active: boolean;
+  /** Whether the scene now hides the fallback completely. */
+  onCoveredChange: (covered: boolean) => void;
+  onFailed: () => void;
+}) {
+  const [carReady, setCarReady] = useState(false);
+  const [rebuilds, setRebuilds] = useState(0);
+
+  const handleReady = useCallback(() => setCarReady(true), []);
+  const handleContextLost = useCallback(() => {
+    onCoveredChange(false);
+    setCarReady(false);
+    setRebuilds((count) => count + 1);
+  }, [onCoveredChange]);
+
+  const exhausted = rebuilds > MAX_REBUILDS;
+  useEffect(() => {
+    if (exhausted) onFailed();
+  }, [exhausted, onFailed]);
+
+  // A rotated phone can take the stage away again.
+  useEffect(() => () => onCoveredChange(false), [onCoveredChange]);
+
+  if (exhausted) return null;
+  return (
+    <div
+      className={cn(
+        "absolute inset-0 transition-opacity duration-700",
+        carReady ? "opacity-100" : "opacity-0",
+      )}
+      onTransitionEnd={() => onCoveredChange(carReady)}
+    >
+      <StageBoundary onError={onFailed}>
+        <PaintStage
+          key={rebuilds}
+          active={active}
+          onReady={handleReady}
+          onContextLost={handleContextLost}
+        />
+      </StageBoundary>
+    </div>
+  );
+}
+
 function ActPanel({
   act,
   index,
   slot,
+  staged,
 }: {
   act: CinemaAct;
   index: number;
   slot?: ReactNode;
+  /** The 3D stage is behind this act, so a phone leaves room for the car. */
+  staged: boolean;
 }) {
   // The opening act carries the page's h1; the rest are siblings under it.
   const Heading = index === 0 ? "h1" : "h2";
@@ -51,19 +115,32 @@ function ActPanel({
       id={act.id}
       aria-labelledby={headingId}
       {...{ [ACT_ATTRIBUTE]: "" }}
+      // Drives the `car-room:` classes below, which only apply on phones. See
+      // globals.css for why the hero does not wait for `staged`.
+      data-car-room={staged ? "yes" : index === 0 ? "hero" : undefined}
       className={cn(
         "relative flex flex-col justify-center",
-        // A full viewport per act is what gives the stage room to move behind
-        // the copy. Below md there is no stage — `capability` can never be
-        // "cinematic" under CINEMATIC_MIN_WIDTH — so reserving a screen per act
-        // buys nothing and costs a screen of empty scrolling between each one.
-        // The opening act keeps its height on every size: it is the hero, and
-        // it should still fill the first screen.
+        // From md up, a full viewport per act is what gives the stage room to
+        // move beside the copy. On a phone the car sits below the copy instead,
+        // so a staged act is the copy, then a clear window for the car. Without
+        // a stage there is nothing to leave room for, and a phone gets compact
+        // sections — except the hero, which fills the first screen regardless.
         index === 0 ? "min-h-svh py-28 md:py-32" : "py-20 md:min-h-svh md:py-32",
+        "car-room:min-h-svh car-room:justify-start car-room:pb-10",
+        // Clear of the sticky header — except the hero, which starts below it.
+        index === 0 ? "car-room:pt-8" : "car-room:pt-20",
       )}
     >
       <div className="mx-auto w-full max-w-container px-5 md:px-8">
-        <div className="max-w-xl" data-reveal>
+        <div
+          className={cn(
+            "max-w-xl",
+            // On a phone this copy scrolls up across the lit car on its way to
+            // resting above it, so it carries its own dark ground.
+            "car-room:relative car-room:isolate car-room:before:absolute car-room:before:-inset-x-5 car-room:before:-inset-y-12 car-room:before:-z-10 car-room:before:bg-[linear-gradient(180deg,transparent,color-mix(in_oklab,var(--color-surface)_88%,transparent)_3rem,color-mix(in_oklab,var(--color-surface)_88%,transparent)_calc(100%-3rem),transparent)]",
+          )}
+          data-reveal
+        >
           <p className="text-[13px] font-semibold uppercase tracking-[0.16em] text-accent">
             {act.eyebrow}
           </p>
@@ -71,19 +148,20 @@ function ActPanel({
             id={headingId}
             className={
               index === 0
-                ? "mt-5 text-display-sm font-medium tracking-tight text-fg text-balance md:text-display lg:text-display-lg"
-                : "mt-5 text-3xl font-medium tracking-tight text-fg text-balance md:text-[2.75rem] md:leading-[1.1]"
+                ? "mt-5 text-display-sm font-medium tracking-tight text-fg text-balance car-room:mt-3 md:text-display lg:text-display-lg"
+                : "mt-5 text-3xl font-medium tracking-tight text-fg text-balance car-room:mt-3 md:text-[2.75rem] md:leading-[1.1]"
             }
           >
             {act.heading}
           </Heading>
-          <div aria-hidden className="riflesso-line mt-7 w-24" />
-          <p className="mt-6 text-lg leading-relaxed text-muted md:text-xl">
+          <div aria-hidden className="riflesso-line mt-7 w-24 car-room:mt-4" />
+          <p className="mt-6 text-lg leading-relaxed text-muted car-room:mt-4 md:text-xl">
             {act.body}
           </p>
         </div>
 
-        {slot && <div className="mt-12">{slot}</div>}
+        <div aria-hidden className="hidden h-[45svh] car-room:block" />
+        {slot && <div className="mt-12 car-room:mt-0">{slot}</div>}
       </div>
     </section>
   );
@@ -102,49 +180,76 @@ export function CinematicSequence({ acts, slots }: CinematicSequenceProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const capability = useStageCapability();
   const [stageVisible, setStageVisible] = useState(true);
+  // Development only: the tuner is showing its phone preview over this page.
+  const [previewing, setPreviewing] = useState(false);
+  const [covered, setCovered] = useState(false);
+  const [failed, setFailed] = useState(false);
 
+  // The layout follows the capability straight away; the download may wait.
   const cinematic = capability === "cinematic";
+  const loading = useStageLoadTiming(cinematic);
+  const staged = loading && !failed;
+
   const handleVisibility = useCallback(
     (visible: boolean) => setStageVisible(visible),
     [],
   );
-  useScrollStory(containerRef, cinematic, handleVisibility);
-  usePointerLight(cinematic);
+  const handleFailed = useCallback(() => setFailed(true), []);
+
+  useKeepPlace(containerRef, capability);
+  useScrollStory(containerRef, staged, handleVisibility);
+  usePointerLight(staged);
 
   return (
     <div ref={containerRef} className="relative bg-surface">
+      {/* lvh, not svh: a phone's toolbar slides away on scroll, and a stage
+          sized to the smaller viewport would stop short of the screen's edge. */}
       <div
         aria-hidden
-        className="pointer-events-none sticky top-0 h-svh w-full overflow-hidden"
+        className="pointer-events-none sticky top-0 h-lvh w-full overflow-hidden"
       >
-        {cinematic ? (
-          <>
-            {/* The canvas renders with alpha, so this gradient is what the form
-                is read against. Kept in CSS rather than in the scene: free to
-                render, and one place to tune the separation. */}
-            <div className="stage-backdrop absolute inset-0" />
-            <PaintStage active={stageVisible} />
-          </>
-        ) : (
-          <StageFallback />
+        {/* Stays until the car has faded in over it, so a slow connection
+            shows a finished surface rather than an empty one. */}
+        {!covered && <StageFallback />}
+        {staged && (
+          <StageLayer
+            active={stageVisible && !previewing}
+            onCoveredChange={setCovered}
+            onFailed={handleFailed}
+          />
         )}
 
         {/*
-          Legibility scrim. Copy sits in the left column, so the surface is
-          darkened there and left clear on the right where the form sits —
-          the contrast guarantee does not depend on what the scene renders.
+          Legibility scrim. From md up the copy sits in the left column, so the
+          surface is darkened there and left clear on the right where the form
+          sits — the contrast guarantee does not depend on what the scene
+          renders. On a phone with the stage, the copy carries its own ground
+          (ActPanel) and this only settles the top of the screen.
         */}
         <div
-          className="absolute inset-0 bg-[linear-gradient(180deg,var(--color-surface)_0%,color-mix(in_oklab,var(--color-surface)_82%,transparent)_45%,transparent_100%)] md:bg-[linear-gradient(100deg,var(--color-surface)_0%,var(--color-surface)_38%,color-mix(in_oklab,var(--color-surface)_92%,transparent)_54%,transparent_82%)]"
+          className={cn(
+            // An upright tablet's copy reaches most of the way across, so below
+            // lg the dark side does too.
+            "absolute inset-0 md:bg-[linear-gradient(100deg,var(--color-surface)_0%,var(--color-surface)_45%,color-mix(in_oklab,var(--color-surface)_88%,transparent)_70%,transparent_96%)] lg:bg-[linear-gradient(100deg,var(--color-surface)_0%,var(--color-surface)_38%,color-mix(in_oklab,var(--color-surface)_92%,transparent)_54%,transparent_82%)]",
+            cinematic
+              ? "max-md:bg-[linear-gradient(180deg,var(--color-surface)_0%,color-mix(in_oklab,var(--color-surface)_70%,transparent)_35%,transparent_55%)]"
+              : "max-md:bg-[linear-gradient(180deg,var(--color-surface)_0%,color-mix(in_oklab,var(--color-surface)_82%,transparent)_45%,transparent_100%)]",
+          )}
         />
       </div>
 
-      {StageTuner && cinematic && <StageTuner />}
+      {StageTuner && staged && <StageTuner onPreviewChange={setPreviewing} />}
 
       {/* Pulled back over the sticky stage so the acts scroll across it. */}
-      <div className="relative -mt-[100svh]">
+      <div className="relative -mt-[100lvh]">
         {acts.map((act, i) => (
-          <ActPanel key={act.id} act={act} index={i} slot={slots?.[act.id]} />
+          <ActPanel
+            key={act.id}
+            act={act}
+            index={i}
+            slot={slots?.[act.id]}
+            staged={cinematic}
+          />
         ))}
       </div>
     </div>

@@ -61,9 +61,10 @@ immutable cache — without it the asset was revalidated on every visit, which
 was most of why the stage felt slow.
 
 The asset is only fetched by visitors who pass the capability gate in
-`capability.ts` — desktop, fine pointer, no reduced-motion preference, 4+ cores,
-WebGL available — and only after the dynamic import resolves. Everyone else
-gets the CSS fallback and downloads none of it.
+`capability.ts` — no reduced-motion preference or data saver, 4+ cores, WebGL
+available, not a phone turned sideways — and only after the dynamic import
+resolves. On touch devices that import also waits for the page to load and go
+idle. Everyone else gets the CSS fallback and downloads none of it.
 
 ## How it is wired in
 
