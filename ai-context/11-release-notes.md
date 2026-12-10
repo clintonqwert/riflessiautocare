@@ -4,7 +4,11 @@ Each release is tagged `vX.Y.Z` on `main` and published as a GitHub release. Mil
 
 ## Unreleased
 
-Nothing yet.
+### 2026-12-08 — Play with the light on the homepage car (#25)
+
+- On desktop, the light on the homepage car follows the cursor: move it and the reflections slide across the paint and the plinth.
+- The camera now rests on each act while its copy is on screen, so there's a still car to light. A wheel scroll that stops just short of an act glides onto it. Scrolling is never blocked or pulled backwards, and keyboard scrolling is unchanged.
+- The feel is tunable in the dev Stage Tuner ("Interaction"). No change to content, routes or booking. Phones and reduced-motion visitors still get the static page; bringing the stage to phones is next.
 
 ## v1.0.1 — 2026-12-08
 

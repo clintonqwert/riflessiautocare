@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { MAX_HOLD } from "./holds";
+import { LIGHT_IGNORE_ATTRIBUTE } from "./light-input";
 import {
   livePoses,
   posesAsSource,
@@ -122,6 +124,28 @@ const SECTIONS: { title: string; note: string; controls: Control[] }[] = [
       },
       { kind: "color", group: "light", key: "keyColor", label: "Key colour" },
       { kind: "color", group: "light", key: "bronzeColor", label: "Rim colour" },
+    ],
+  },
+  {
+    title: "Interaction",
+    note: "How the visitor plays with the scene. Applies next frame.",
+    controls: [
+      {
+        kind: "range", group: "interaction", key: "lightYaw", label: "Light swing", min: -90, max: 90, step: 1,
+        hint: "Degrees the light turns as the cursor crosses the screen. Negative reverses it",
+      },
+      {
+        kind: "range", group: "interaction", key: "lightPitch", label: "Light tilt", min: -30, max: 30, step: 1,
+        hint: "Degrees it rises and falls with the cursor. Negative reverses it",
+      },
+      {
+        kind: "range", group: "interaction", key: "lightEase", label: "Light follow", min: 1, max: 12, step: 0.5,
+        hint: "Low trails the cursor lazily; high tracks it tightly",
+      },
+      {
+        kind: "range", group: "interaction", key: "hold", label: "Act hold", min: 0, max: MAX_HOLD, step: 0.01,
+        hint: "Share of the scroll between two acts spent resting on each. Scroll to see it",
+      },
     ],
   },
   {
@@ -314,6 +338,8 @@ export function StageTuner() {
       // scrolling inside this panel and moves the sequence instead. This is its
       // documented opt-out.
       data-lenis-prevent
+      // Reaching for a slider would otherwise swing the light being adjusted.
+      {...{ [LIGHT_IGNORE_ATTRIBUTE]: "" }}
       className="fixed bottom-4 right-4 z-[200] max-h-[88vh] w-[300px] overflow-y-auto overscroll-contain rounded-md border border-line-strong bg-surface/95 p-3 text-fg shadow-lg backdrop-blur"
     >
       <div className="mb-3 flex items-center justify-between gap-2">

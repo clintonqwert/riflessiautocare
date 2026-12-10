@@ -116,19 +116,25 @@ length the array is.
    drives camera, exposure, and material. Do not add competing render loops.
 5. **Scroll progress is a mutable box, not React state** (`scroll-progress.ts`).
    Putting a per-frame value into state puts the whole tree in the animation
-   loop.
-6. **Lenis is homepage-scoped.** It mounts with the sequence and is destroyed on
+   loop. The pointer position that steers the light (`light-input.ts`) follows
+   the same rule.
+6. **Never block the scroll.** The camera rests on each act through a flat
+   stretch in the scroll-to-pose mapping (`holds.ts`), and a stopped scroll
+   only ever glides *forward* onto an act (`settle.ts`). No timed locks and no
+   snap-to-nearest: the booking CTA must always be one ordinary scroll away,
+   and keyboard and scrollbar scrolling must land exactly where they were sent.
+7. **Lenis is homepage-scoped.** It mounts with the sequence and is destroyed on
    unmount, so every other route keeps native scrolling — which is what
    assistive tech and find-in-page behave best with.
-7. **The stage pauses off screen.** An IntersectionObserver flips `frameloop`
+8. **The stage pauses off screen.** An IntersectionObserver flips `frameloop`
    to `never`; the page continues for several sections below the sequence.
-8. **One asset, licensed and documented.** The car is a CC BY 4.0 model
+9. **One asset, licensed and documented.** The car is a CC BY 4.0 model
    (`docs/maintenance/STAGE-MODEL.md`); the environment is still baked from
    `Lightformer` planes, so no HDR is fetched. The attribution the licence
    requires is rendered in the footer. Three procedural attempts preceded this
    and all read as a blob — the honest lesson is that a convincing car is
    modelling work, not parameter tuning.
-9. **Look at it.** Three procedural attempts at the car passed every numeric
+10. **Look at it.** Three procedural attempts at the car passed every numeric
    check — normals, proportions, no tears — and all three looked wrong. A
    geometry harness measures whether a mesh is *valid*, never whether it is
    *good*. The scene can be screenshotted headlessly (`STAGE-TUNING.md`); do

@@ -103,6 +103,25 @@ export interface StageConfig {
     /** Percent of the centre pool mixed toward white. 100 = no lift. */
     lift: number;
   };
+  /**
+   * How the visitor plays with the scene. The light follows the pointer by
+   * turning the baked environment — every reflection on the paint moves with
+   * it — and the camera rests on each act while its copy is on screen.
+   */
+  interaction: {
+    /**
+     * How far the light turns at the left/right edge of the screen, degrees.
+     * The highlights slide along the bodywork rather than straight across the
+     * screen, so the direction is a matter of feel — negative reverses it.
+     */
+    lightYaw: number;
+    /** How far it rises/falls at the top/bottom edge, degrees. Negative reverses. */
+    lightPitch: number;
+    /** How quickly the light catches up with the pointer. Higher is snappier. */
+    lightEase: number;
+    /** Share of the scroll between two acts spent resting on each, 0 – `MAX_HOLD` (holds.ts). */
+    hold: number;
+  };
 }
 
 export const STAGE_DEFAULTS: StageConfig = {
@@ -161,6 +180,12 @@ export const STAGE_DEFAULTS: StageConfig = {
   },
   camera: { fov: 30 },
   backdrop: { lift: 86 },
+  interaction: {
+    lightYaw: 40,
+    lightPitch: 10,
+    lightEase: 4,
+    hold: 0.4,
+  },
 };
 
 export function cloneStageConfig(config: StageConfig = stageConfig): StageConfig {
@@ -176,6 +201,7 @@ function clone(config: StageConfig): StageConfig {
     light: { ...config.light },
     camera: { ...config.camera },
     backdrop: { ...config.backdrop },
+    interaction: { ...config.interaction },
   };
 }
 
