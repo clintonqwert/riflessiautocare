@@ -220,6 +220,6 @@ if (paint.length) {
   console.log("  WARNING: no paint materials matched /^Paint|body.*paint|carpaint/i.");
   console.log("  The stage will not be able to recolour this car. Materials present:");
   console.log(`    ${materials.join(", ")}`);
-  console.log("  Adjust the "paint" pattern in src/components/cinema/car-parts.ts to match.");
+  console.log('  Adjust the `paint` pattern in src/components/cinema/car-parts.ts to match.');
 }
 console.log("\n  Remember: update the footer credit and docs/maintenance/STAGE-MODEL.md.\n");
