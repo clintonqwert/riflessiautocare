@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { getCinemaActs } from "@/lib/content/cinema";
 import {
@@ -7,6 +8,7 @@ import {
   stageDefaultsFor,
 } from "./stage-config";
 import { parseStageFile, serializeStageFile } from "./stage-file";
+import { PHONE_QUERY } from "./stage-profile";
 
 describe("stage profiles", () => {
   it("gives desktop the shipped defaults untouched", () => {
@@ -86,5 +88,13 @@ describe("stage file", () => {
     expect(() => parseStageFile(JSON.stringify(missing), current())).toThrow(
       '"arrival"',
     );
+  });
+});
+
+describe("the phone breakpoint", () => {
+  it("is the same for the layout as for the camera", () => {
+    const css = readFileSync("src/app/globals.css", "utf8");
+    const variant = css.slice(css.indexOf("@custom-variant car-room"));
+    expect(variant).toContain(`@media ${PHONE_QUERY} {`);
   });
 });

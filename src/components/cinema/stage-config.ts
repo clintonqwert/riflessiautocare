@@ -210,7 +210,7 @@ export const PHONE_OVERRIDES: StageOverrides = {
 /**
  * The narrowest screen each profile's camera positions are framed for, as
  * width ÷ height. Narrower ones get a wider view instead of a cropped car —
- * see fit-fov.ts. An upright tablet is the main case.
+ * see fit-fov.ts. The smallest phones are the main case.
  */
 export const COMPOSED_ASPECT: Record<StageProfile, number> = {
   desktop: 1.25,

@@ -39,6 +39,8 @@ interface CinematicSequenceProps {
    * cards and booking buttons stay server-rendered inside a client sequence.
    */
   slots?: Partial<Record<string, ReactNode>>;
+  /** An act's buttons, keyed by act id. They belong with its copy. */
+  actions?: Partial<Record<string, ReactNode>>;
 }
 
 /**
@@ -98,11 +100,13 @@ function ActPanel({
   act,
   index,
   slot,
+  actions,
   staged,
 }: {
   act: CinemaAct;
   index: number;
   slot?: ReactNode;
+  actions?: ReactNode;
   /** The 3D stage is behind this act, so a phone leaves room for the car. */
   staged: boolean;
 }) {
@@ -115,14 +119,14 @@ function ActPanel({
       id={act.id}
       aria-labelledby={headingId}
       {...{ [ACT_ATTRIBUTE]: "" }}
-      // Drives the `car-room:` classes below, which only apply on phones. See
+      // Drives the `car-room:` classes below, for phones and upright tablets. See
       // globals.css for why the hero does not wait for `staged`.
       data-car-room={staged ? "yes" : index === 0 ? "hero" : undefined}
       className={cn(
         "relative flex flex-col justify-center",
         // From md up, a full viewport per act is what gives the stage room to
-        // move beside the copy. On a phone the car sits below the copy instead,
-        // so a staged act is the copy, then a clear window for the car. Without
+        // move beside the copy. On a phone or an upright tablet the car sits
+        // below it, so a staged act is the copy, then a clear window for the car. Without
         // a stage there is nothing to leave room for, and a phone gets compact
         // sections — except the hero, which fills the first screen regardless.
         index === 0 ? "min-h-svh py-28 md:py-32" : "py-20 md:min-h-svh md:py-32",
@@ -131,36 +135,49 @@ function ActPanel({
         index === 0 ? "car-room:pt-8" : "car-room:pt-20",
       )}
     >
-      <div className="mx-auto w-full max-w-container px-5 md:px-8">
+      <div className="mx-auto w-full max-w-container px-5 car-room:flex car-room:flex-col md:px-8">
         <div
-          className={cn(
-            "max-w-xl",
-            // On a phone this copy scrolls up across the lit car on its way to
-            // resting above it, so it carries its own dark ground.
-            "car-room:relative car-room:isolate car-room:before:absolute car-room:before:-inset-x-5 car-room:before:-inset-y-12 car-room:before:-z-10 car-room:before:bg-[linear-gradient(180deg,transparent,color-mix(in_oklab,var(--color-surface)_88%,transparent)_3rem,color-mix(in_oklab,var(--color-surface)_88%,transparent)_calc(100%-3rem),transparent)]",
-          )}
+          // With the car below it, this copy scrolls up across the lit bodywork
+          // on its way to resting above it, so it carries its own dark ground,
+          // out to both edges of the screen.
+          className="car-room:relative car-room:isolate car-room:before:absolute car-room:before:-inset-x-5 car-room:before:-inset-y-12 car-room:before:-z-10 car-room:before:bg-[linear-gradient(180deg,transparent,color-mix(in_oklab,var(--color-surface)_88%,transparent)_3rem,color-mix(in_oklab,var(--color-surface)_88%,transparent)_calc(100%-3rem),transparent)] md:car-room:before:-inset-x-8"
           data-reveal
         >
-          <p className="text-[13px] font-semibold uppercase tracking-[0.16em] text-accent">
-            {act.eyebrow}
-          </p>
-          <Heading
-            id={headingId}
-            className={
-              index === 0
-                ? "mt-5 text-display-sm font-medium tracking-tight text-fg text-balance car-room:mt-3 md:text-display lg:text-display-lg"
-                : "mt-5 text-3xl font-medium tracking-tight text-fg text-balance car-room:mt-3 md:text-[2.75rem] md:leading-[1.1]"
-            }
-          >
-            {act.heading}
-          </Heading>
-          <div aria-hidden className="riflesso-line mt-7 w-24 car-room:mt-4" />
-          <p className="mt-6 text-lg leading-relaxed text-muted car-room:mt-4 md:text-xl">
-            {act.body}
-          </p>
+          <div className="max-w-xl">
+            <p className="text-[13px] font-semibold uppercase tracking-[0.16em] text-accent">
+              {act.eyebrow}
+            </p>
+            <Heading
+              id={headingId}
+              className={
+                index === 0
+                  ? "mt-5 text-display-sm font-medium tracking-tight text-fg text-balance car-room:mt-3 md:text-display lg:text-display-lg"
+                  : "mt-5 text-3xl font-medium tracking-tight text-fg text-balance car-room:mt-3 md:text-[2.75rem] md:leading-[1.1]"
+              }
+            >
+              {act.heading}
+            </Heading>
+            <div aria-hidden className="riflesso-line mt-7 w-24 car-room:mt-4" />
+            <p className="mt-6 text-lg leading-relaxed text-muted car-room:mt-4 md:text-xl">
+              {act.body}
+            </p>
+          </div>
         </div>
 
-        <div aria-hidden className="hidden h-[45svh] car-room:block" />
+        {/* With the car below the copy, a tablet has room for the buttons between
+            them. A phone does not, so there they follow the car — and its
+            StickyBookBar keeps booking on screen meanwhile. */}
+        {actions && (
+          <div className="mt-12 max-md:car-room:order-1 max-md:car-room:mt-0 md:car-room:mt-8">
+            {actions}
+          </div>
+        )}
+        {/* The window for the car. Taller on a tablet when something follows it,
+            so that starts below the car rather than on top of it. */}
+        <div
+          aria-hidden
+          className={cn("hidden h-[45svh] car-room:block", slot && "md:car-room:h-[75svh]")}
+        />
         {slot && <div className="mt-12 car-room:mt-0">{slot}</div>}
       </div>
     </section>
@@ -176,7 +193,7 @@ function ActPanel({
  * sections. The stage behind it is decoration that upgrades in when the device
  * can carry it.
  */
-export function CinematicSequence({ acts, slots }: CinematicSequenceProps) {
+export function CinematicSequence({ acts, slots, actions }: CinematicSequenceProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const capability = useStageCapability();
   const [stageVisible, setStageVisible] = useState(true);
@@ -223,18 +240,12 @@ export function CinematicSequence({ acts, slots }: CinematicSequenceProps) {
           Legibility scrim. From md up the copy sits in the left column, so the
           surface is darkened there and left clear on the right where the form
           sits — the contrast guarantee does not depend on what the scene
-          renders. On a phone with the stage, the copy carries its own ground
+          renders. With the car below the copy, the copy carries its own ground
           (ActPanel) and this only settles the top of the screen.
         */}
         <div
-          className={cn(
-            // An upright tablet's copy reaches most of the way across, so below
-            // lg the dark side does too.
-            "absolute inset-0 md:bg-[linear-gradient(100deg,var(--color-surface)_0%,var(--color-surface)_45%,color-mix(in_oklab,var(--color-surface)_88%,transparent)_70%,transparent_96%)] lg:bg-[linear-gradient(100deg,var(--color-surface)_0%,var(--color-surface)_38%,color-mix(in_oklab,var(--color-surface)_92%,transparent)_54%,transparent_82%)]",
-            cinematic
-              ? "max-md:bg-[linear-gradient(180deg,var(--color-surface)_0%,color-mix(in_oklab,var(--color-surface)_70%,transparent)_35%,transparent_55%)]"
-              : "max-md:bg-[linear-gradient(180deg,var(--color-surface)_0%,color-mix(in_oklab,var(--color-surface)_82%,transparent)_45%,transparent_100%)]",
-          )}
+          data-car-room={cinematic ? "yes" : undefined}
+          className="absolute inset-0 bg-[linear-gradient(180deg,var(--color-surface)_0%,color-mix(in_oklab,var(--color-surface)_82%,transparent)_45%,transparent_100%)] md:bg-[linear-gradient(100deg,var(--color-surface)_0%,var(--color-surface)_38%,color-mix(in_oklab,var(--color-surface)_92%,transparent)_54%,transparent_82%)] car-room:bg-[linear-gradient(180deg,var(--color-surface)_0%,color-mix(in_oklab,var(--color-surface)_70%,transparent)_35%,transparent_55%)]"
         />
       </div>
 
@@ -248,6 +259,7 @@ export function CinematicSequence({ acts, slots }: CinematicSequenceProps) {
             act={act}
             index={i}
             slot={slots?.[act.id]}
+            actions={actions?.[act.id]}
             staged={cinematic}
           />
         ))}

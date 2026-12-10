@@ -36,9 +36,9 @@ export interface CinemaAct {
   eyebrow: string;
   heading: string;
   body: string;
-  /** Composed for the car beside the copy: desktop and tablets. */
+  /** Composed for the car beside the copy: desktop and sideways tablets. */
   pose: CinemaPose;
-  /** Composed for the car below the copy: phones. */
+  /** Composed for the car below the copy: phones and upright tablets. */
   phonePose: CinemaPose;
 }
 
@@ -54,11 +54,9 @@ const acts: CinemaAct[] = [
       exposure: 1.41,
       finish: 0.79,
     },
-    // Higher in the frame than the rest: at the top of the page the header
-    // pushes the whole stage down by its own height.
     phonePose: {
-      position: [-19.59, 8.92, 23.52],
-      target: [0.38, 2.3, 0.33],
+      position: [-7.3, 1.95, 13.3],
+      target: [0.38, 0.95, 0.33],
       exposure: 1.41,
       finish: 0.79,
     },
@@ -75,8 +73,8 @@ const acts: CinemaAct[] = [
       finish: 0.48,
     },
     phonePose: {
-      position: [14.03, 11.83, 22.96],
-      target: [-0.49, 3.49, 0.32],
+      position: [5.2, 4.05, 8.25],
+      target: [1.1, 0.95, 0.32],
       exposure: 1.96,
       finish: 0.48,
     },
@@ -93,8 +91,8 @@ const acts: CinemaAct[] = [
       finish: 0.55,
     },
     phonePose: {
-      position: [8.86, 7.97, 17.53],
-      target: [-0.75, 1.88, 0.42],
+      position: [-3.3, 12.85, 19.9],
+      target: [0.45, 1.1, 0.85],
       exposure: 0.92,
       finish: 0.55,
     },
@@ -115,8 +113,8 @@ const acts: CinemaAct[] = [
       finish: 0.62,
     },
     phonePose: {
-      position: [-14.92, 0.96, 17.46],
-      target: [0.57, 3.01, 0.52],
+      position: [11.3, 6, -18.35],
+      target: [-2.6, 2.5, -0.6],
       exposure: 1.18,
       finish: 0.62,
     },
@@ -133,8 +131,8 @@ const acts: CinemaAct[] = [
       finish: 0.68,
     },
     phonePose: {
-      position: [-3.15, 9.14, 19.07],
-      target: [0.62, 1.71, 0.12],
+      position: [0.1, 8.35, -21.25],
+      target: [-0.05, 1.71, 0.12],
       exposure: 0.58,
       finish: 0.68,
     },
@@ -151,7 +149,7 @@ const acts: CinemaAct[] = [
       finish: 1,
     },
     phonePose: {
-      position: [15.57, 4.19, 19.3],
+      position: [-12.55, 5.45, 9.05],
       target: [-0.52, 2.98, 0.45],
       exposure: 1.3,
       finish: 1,

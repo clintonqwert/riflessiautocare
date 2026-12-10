@@ -44,13 +44,14 @@ export default function HomePage() {
   return (
     <>
       {/*
-        Slots are server-rendered and handed to the client sequence as props,
+        Slots and actions are server-rendered and handed to the client sequence as props,
         so the service links and CTAs are in the HTML whether or not the 3D
         stage ever loads.
       */}
       <CinematicSequence
         acts={acts}
-        slots={{
+        slots={{ services: <ServiceCards services={services} /> }}
+        actions={{
           // Phones have both of these in StickyBookBar, always on screen.
           arrival: (
             <div className="hidden gap-3 md:flex">
@@ -68,7 +69,6 @@ export default function HomePage() {
               </Link>
             </div>
           ),
-          services: <ServiceCards services={services} />,
           invitation: (
             <div className="flex flex-col gap-3 sm:flex-row">
               <Link

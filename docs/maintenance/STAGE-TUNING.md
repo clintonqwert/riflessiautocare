@@ -55,12 +55,15 @@ desktop, so a later change to the paint or the lighting reaches both.
 
 | Profile | Screens | Camera positions | Values |
 | --- | --- | --- | --- |
-| `phone` | below Tailwind's `md` | `phonePose` | `STAGE_DEFAULTS` + `PHONE_OVERRIDES` |
-| `desktop` | `md` and up, tablets included | `pose` | `STAGE_DEFAULTS` |
+| `phone` | below Tailwind's `md`, and upright tablets | `phonePose` | `STAGE_DEFAULTS` + `PHONE_OVERRIDES` |
+| `desktop` | everything else, sideways tablets included | `pose` | `STAGE_DEFAULTS` |
 
 A screen narrower than its positions were composed for (`COMPOSED_ASPECT`) gets
-a wider view rather than a cropped car (`fit-fov.ts`). Upright tablets are the
-main case.
+a wider view rather than a cropped car (`fit-fov.ts`).
+
+The switch between them is written twice, for the camera (`PHONE_QUERY` in
+`stage-profile.ts`) and for the layout (`car-room` in `globals.css`). Change
+them together.
 
 The panel is compiled out of production builds — the import sits behind a
 `process.env.NODE_ENV === "development"` branch that the bundler resolves at

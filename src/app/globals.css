@@ -91,14 +91,16 @@
   );
 }
 
-/* Phone layout for an act that leaves room for the 3D car below its copy
-   (CinematicSequence). `data-car-room="yes"` is set once the device is known to
+/* Phone and upright-tablet layout for an act that leaves room for the 3D car
+   below its copy (CinematicSequence). The query matches PHONE_QUERY in
+   stage-profile.ts, which picks the camera positions; change them together.
+   `data-car-room="yes"` is set once the device is known to
    get the stage. The hero cannot wait for that: it is on screen before any
    script runs, and rearranging it then would shift the page under the visitor.
    So `"hero"` leaves the room from the first paint for everyone who has not
    asked for reduced motion. */
 @custom-variant car-room {
-  @media not all and (min-width: 48rem) {
+  @media not all and (min-width: 48rem), (orientation: portrait) and (max-width: 64rem) {
     &:where([data-car-room="yes"], [data-car-room="yes"] *) {
       @slot;
     }
