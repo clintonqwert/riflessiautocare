@@ -27,7 +27,7 @@ import { parseStageFile, serializeStageFile } from "./stage-file";
  * resolves statically and eliminates.
  *
  * Workflow: drag until it looks right, then "Copy values" (paste over
- * `STAGE_DEFAULTS` and the poses) or "Download JSON" (hand the file over).
+ * `STAGE_DEFAULTS` and the poses) or "Download … JSON" (hand the file over).
  *
  * Phones have their own camera positions, and this panel is most of a phone
  * wide. So "Phone" opens the homepage in a phone-sized frame and points the
@@ -640,7 +640,7 @@ function TunerPanel({ onPreviewChange }: StageTunerProps) {
                 onClick={() => download(tuned.stage)}
                 className={button}
               >
-                Download JSON
+                Download {view} JSON
               </button>
               <button
                 type="button"

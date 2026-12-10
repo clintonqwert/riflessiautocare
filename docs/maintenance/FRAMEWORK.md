@@ -73,7 +73,7 @@ framework and should survive re-branding untouched.
   already carries a 2 MB car model.
 - `shared/StatsBand.tsx` + `shared/CountUp.tsx` — animated counters with
   server-rendered final values (reduced-motion/no-JS safe).
-- `layout/StickyBookBar.tsx` — mobile-only persistent primary CTA
+- `layout/StickyBookBar.tsx` — mobile-only persistent booking and pricing CTAs
   (body carries matching bottom padding in `layout.tsx`).
 
 ## Client JS census

@@ -42,7 +42,8 @@ until the page reloads.
 1. Pick an act, press **Jump**, and frame the car in the lower half, between
    the copy and the booking bar.
 2. Set **Act hold**, **Light swing** and **Field of view** to taste.
-3. Press **Download JSON**. The file is `stage-phone.json`.
+3. Press **Download phone JSON**. The file is `stage-phone.json`; the button
+   names whichever screen is showing.
 
 **Reloading the page loses unsaved changes**, so download as you go. **Load
 JSON** picks a saved file back up.

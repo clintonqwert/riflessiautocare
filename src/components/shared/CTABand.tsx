@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { buttonClasses } from "@/components/ui/button";
-import { PRIMARY_CTA } from "@/lib/content/navigation";
+import { PRIMARY_CTA, SECONDARY_CTA } from "@/lib/content/navigation";
 
 interface CTABandProps {
   headline?: string;
@@ -13,7 +13,7 @@ export function CTABand({
   headline = "Ready to see your car the way it left the factory?",
   subhead = "One vehicle at a time, by appointment.\nSend the form — you'll hear back within one business day.",
   primaryCTA = PRIMARY_CTA,
-  secondaryCTA = { label: "See Packages & Pricing", href: "/pricing" },
+  secondaryCTA = SECONDARY_CTA,
 }: CTABandProps) {
   return (
     <section className="bg-accent py-16 text-accent-fg md:py-20" aria-labelledby="cta-band-heading">
