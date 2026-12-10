@@ -19,8 +19,12 @@ const sizes: Record<ButtonSize, string> = {
   sm: "h-10 px-5 text-sm",
   md: "h-12 px-6 text-sm",
   lg: "h-13 px-7 text-base",
-  /** As tall as `md`, for two buttons sharing one phone-width row. */
-  compact: "h-12 px-3 text-sm whitespace-nowrap",
+  /**
+   * As tall as `md`, for two buttons sharing one phone-width row. With enlarged
+   * text the labels wrap and the buttons grow, rather than run off the screen. The side padding is in px so that it does
+   * not take the room the larger text needs.
+   */
+  compact: "min-h-12 min-w-0 px-[10px] py-1 text-center text-sm leading-tight",
 };
 
 /**

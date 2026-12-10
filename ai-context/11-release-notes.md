@@ -6,10 +6,13 @@ Each release is tagged `vX.Y.Z` on `main` and published as a GitHub release. Mil
 
 ### The homepage car comes to phones and tablets
 
-- Phones and tablets now get the interactive car, and a finger steers the light while the page scrolls as normal. On phones the car sits below the copy, with its own camera positions and a longer rest on each act. Tablets use the phone layout held upright and the desktop layout on their side.
+- Phones and tablets now get the interactive car, and a finger steers the light while the page scrolls as normal. On phones the car sits below the copy, with its own camera positions and a longer rest on each act. Tablets use the phone layout held upright and the desktop layout on their side. A phone turned sideways shows the car beside the copy.
+- Turning a phone or tablet keeps you on the section you were reading.
 - On phones, the bar at the bottom of the screen now has "See Packages & Pricing" beside "Book a Detail", and the hero's own copies of those buttons are gone.
 - The car downloads only after the page has loaded, so the copy and the booking button are never kept waiting. It adds about 1.7 MB on phones.
-- Reduced-motion, data-saver and low-powered visitors, and phones turned sideways, keep the static page. If the car fails to download or the phone runs short of memory, the page carries on without it.
+- Reduced-motion, data-saver and low-powered visitors keep the static page. If the car fails to download or the phone runs short of memory, the page carries on without it.
+- Fixed, on desktop too: coming back to the homepage from another page showed the car in the wrong paint and sitting too low.
+- Fixed, on desktop: a keyboard or scrollbar jump made right after a wheel scroll could be pulled onto a section.
 - The dev Stage Tuner has a phone preview and can save and load a session as JSON. No change to copy, routes, or how bookings are sent.
 
 ### 2026-12-08 — Play with the light on the homepage car (#25)

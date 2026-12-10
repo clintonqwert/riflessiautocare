@@ -129,18 +129,23 @@ length the array is.
 7. **Lenis is homepage-scoped.** It mounts with the sequence and is destroyed on
    unmount, so every other route keeps native scrolling — which is what
    assistive tech and find-in-page behave best with.
-8. **The stage pauses off screen.** An IntersectionObserver flips `frameloop`
+8. **The page's height is final from the first paint** for anyone getting the
+   stage. Room for the car is CSS (`car-room`), not something script adds later,
+   because browsers restore a reload before or after that moment as they please.
+   Turning a phone does change every height, so `useKeepPlace` remembers the
+   section being read rather than a pixel position.
+9. **The stage pauses off screen.** An IntersectionObserver flips `frameloop`
    to `never`; the page continues for several sections below the sequence.
    **A broken stage never breaks the page.** `StageBoundary` catches a failed
    download, a lost WebGL context rebuilds the scene twice at most, and either
    way the fallback and the copy stay.
-9. **One asset, licensed and documented.** The car is a CC BY 4.0 model
+10. **One asset, licensed and documented.** The car is a CC BY 4.0 model
    (`docs/maintenance/STAGE-MODEL.md`); the environment is still baked from
    `Lightformer` planes, so no HDR is fetched. The attribution the licence
    requires is rendered in the footer. Three procedural attempts preceded this
    and all read as a blob — the honest lesson is that a convincing car is
    modelling work, not parameter tuning.
-10. **Look at it.** Three procedural attempts at the car passed every numeric
+11. **Look at it.** Three procedural attempts at the car passed every numeric
    check — normals, proportions, no tears — and all three looked wrong. A
    geometry harness measures whether a mesh is *valid*, never whether it is
    *good*. The scene can be screenshotted headlessly (`STAGE-TUNING.md`); do

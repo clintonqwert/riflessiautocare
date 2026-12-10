@@ -1,11 +1,10 @@
 "use client";
 
 import { useEffect, useRef, type RefObject } from "react";
-import { isTouchDevice } from "./capability";
+import { useNativeScroll } from "./capability";
 import { applyHolds } from "./holds";
 import { stageProgress } from "./scroll-progress";
 import { createSettle } from "./settle";
-import { detectStageProfile } from "./stage-profile";
 
 /** Marks each act's section, so the holds and the settle can measure it. */
 export const ACT_ATTRIBUTE = "data-act";
@@ -32,7 +31,7 @@ const SETTLE_DURATION = 0.9;
  * Touch devices, and any window on the phone layout, keep native scrolling and
  * never download Lenis. Gliding the page at the end of a flick means fighting
  * the phone's own momentum and the visitor's thumb; the holds alone give them
- * a still car to light.
+ * a still car to light. Resizing a window across that line swaps the driver.
  *
  * Raw progress passes through `applyHolds` before the stage reads it, so the
  * camera rests on each act while its copy is on screen (see holds.ts).
@@ -46,6 +45,8 @@ export function useScrollStory(
   enabled: boolean,
   onVisibilityChange: (visible: boolean) => void,
 ): void {
+  const native = useNativeScroll();
+
   // Held in a ref so a new callback identity never tears down the driver.
   const onVisibility = useRef(onVisibilityChange);
   useEffect(() => {
@@ -70,7 +71,6 @@ export function useScrollStory(
     observer.observe(container);
 
     const start = async () => {
-      const native = isTouchDevice() || detectStageProfile() === "phone";
       // The stage config rides in a lazy chunk too (the scene imports it
       // anyway). A static import here would put it, and the act content it
       // reads, in the homepage bundle every visitor downloads.
@@ -177,5 +177,5 @@ export function useScrollStory(
       observer.disconnect();
       teardown();
     };
-  }, [containerRef, enabled]);
+  }, [containerRef, enabled, native]);
 }

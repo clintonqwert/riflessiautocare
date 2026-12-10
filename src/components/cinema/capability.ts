@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { detectStageProfile, PHONE_QUERY } from "./stage-profile";
 
 /**
  * "cinematic" earns the WebGL stage. "static" gets the CSS fallback and never
@@ -15,39 +16,33 @@ const MIN_DEVICE_MEMORY_GB = 4;
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 /** The primary pointer is a finger: phones, tablets, some TV browsers. */
 const TOUCH_QUERY = "(pointer: coarse)";
-/**
- * A phone turned sideways. There is no room for the copy and the car at once,
- * and the desktop layout assumes far more height than this.
- */
-const SIDEWAYS_PHONE_QUERY =
-  "(pointer: coarse) and (orientation: landscape) and (max-height: 500px)";
 
 /** Everything the decision depends on, read from the browser in one place. */
 export interface StageSignals {
   reducedMotion: boolean;
-  sidewaysPhone: boolean;
   saveData: boolean;
   /** `undefined` where the browser does not say (Safari, Firefox). */
   deviceMemory: number | undefined;
   cores: number | undefined;
-  webGl: boolean;
+  /** Asked last, and only if nothing else has ruled the stage out. */
+  webGl: () => boolean;
 }
 
 /**
  * Deliberately conservative: anything that looks underpowered falls back. A
  * missed 3D scene costs polish; a janky one costs the visitor. Screen size and
- * touch are not reasons to fall back — phones and tablets get the stage too.
+ * touch are not reasons to fall back — phones and tablets get the stage too,
+ * whichever way up they are held.
  */
 export function decideCapability(signals: StageSignals): StageCapability {
   // Motion preference outranks every other signal.
   if (signals.reducedMotion) return "static";
-  if (signals.sidewaysPhone) return "static";
   if (signals.saveData) return "static";
   if (signals.deviceMemory !== undefined && signals.deviceMemory < MIN_DEVICE_MEMORY_GB) {
     return "static";
   }
   if (signals.cores !== undefined && signals.cores < MIN_CPU_CORES) return "static";
-  return signals.webGl ? "cinematic" : "static";
+  return signals.webGl() ? "cinematic" : "static";
 }
 
 interface NavigatorWithHints extends Navigator {
@@ -75,24 +70,26 @@ function detectStageCapability(): StageCapability {
   const nav = navigator as NavigatorWithHints;
   return decideCapability({
     reducedMotion: window.matchMedia(REDUCED_MOTION_QUERY).matches,
-    sidewaysPhone: window.matchMedia(SIDEWAYS_PHONE_QUERY).matches,
     saveData: Boolean(nav.connection?.saveData),
     deviceMemory: nav.deviceMemory,
     cores: nav.hardwareConcurrency,
-    webGl: hasWebGl(),
+    webGl: hasWebGl,
   });
 }
 
-/** Honours a motion-preference change or a rotated phone without a reload. */
-function subscribe(onChange: () => void): () => void {
-  const queries = [REDUCED_MOTION_QUERY, SIDEWAYS_PHONE_QUERY].map((query) =>
-    window.matchMedia(query),
-  );
-  for (const query of queries) query.addEventListener("change", onChange);
-  return () => {
-    for (const query of queries) query.removeEventListener("change", onChange);
+/** Calls back whenever one of the media queries starts or stops matching. */
+function watchQueries(...queries: string[]) {
+  return (onChange: () => void): (() => void) => {
+    const lists = queries.map((query) => window.matchMedia(query));
+    for (const list of lists) list.addEventListener("change", onChange);
+    return () => {
+      for (const list of lists) list.removeEventListener("change", onChange);
+    };
   };
 }
+
+/** Honours a motion-preference change without a reload. */
+const subscribe = watchQueries(REDUCED_MOTION_QUERY);
 
 const onServer = () => null;
 
@@ -113,6 +110,18 @@ export function useStageCapability(): StageCapability | null {
 /** True when the visitor's main pointer is a finger. Client-only. */
 export function isTouchDevice(): boolean {
   return window.matchMedia(TOUCH_QUERY).matches;
+}
+
+const subscribeToScrollFeel = watchQueries(TOUCH_QUERY, PHONE_QUERY);
+const wantsNativeScroll = () =>
+  isTouchDevice() || detectStageProfile() === "phone";
+
+/**
+ * Whether the page keeps the browser's own scrolling: with a finger, and in any
+ * window on the phone layout. Follows a resized window or a plugged-in mouse.
+ */
+export function useNativeScroll(): boolean {
+  return useSyncExternalStore(subscribeToScrollFeel, wantsNativeScroll, () => true);
 }
 
 /** The longest an idle callback may be put off once the page has loaded, ms. */

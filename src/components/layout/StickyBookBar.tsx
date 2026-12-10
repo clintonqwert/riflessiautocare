@@ -26,8 +26,8 @@ export function StickyBookBar() {
   if (pathname === PRIMARY_CTA.href) return null;
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/85 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md md:hidden">
-      <div className="flex gap-2.5">
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/85 px-[20px] pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md md:hidden sideways:pt-2 sideways:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <div className="flex gap-[10px]">
         <Link
           href={PRIMARY_CTA.href}
           className={buttonClasses({ size: "compact", className: "flex-auto" })}

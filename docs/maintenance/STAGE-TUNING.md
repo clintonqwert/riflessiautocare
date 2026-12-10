@@ -26,7 +26,6 @@ only useful alongside it. `capability.ts` requires all of:
 - `prefers-reduced-motion` not set
 - ≥ 4 CPU cores, and ≥ 4 GB device memory where the browser reports it
 - data saver off, and WebGL available
-- not a phone turned sideways (touch, landscape, 500 px tall or less)
 
 Check your OS "reduce motion" setting first.
 
@@ -56,14 +55,20 @@ desktop, so a later change to the paint or the lighting reaches both.
 | Profile | Screens | Camera positions | Values |
 | --- | --- | --- | --- |
 | `phone` | below Tailwind's `md`, and upright tablets | `phonePose` | `STAGE_DEFAULTS` + `PHONE_OVERRIDES` |
-| `desktop` | everything else, sideways tablets included | `pose` | `STAGE_DEFAULTS` |
+| `desktop` | everything else, sideways phones and tablets included | `pose` | `STAGE_DEFAULTS` |
 
 A screen narrower than its positions were composed for (`COMPOSED_ASPECT`) gets
 a wider view rather than a cropped car (`fit-fov.ts`).
 
-The switch between them is written twice, for the camera (`PHONE_QUERY` in
-`stage-profile.ts`) and for the layout (`car-room` in `globals.css`). Change
-them together.
+A **phone turned sideways** uses the desktop positions, fitted between the header
+and the booking bar and moved to the right-hand edge (`sideways-view.ts`). There
+is nothing to tune for it. To look at it, use the browser's device toolbar with a
+phone in landscape; the panel itself is too big to use there. If the height of
+the header or the booking bar changes, change it there too.
+
+Each switch is written twice: for the camera in `stage-profile.ts` (`PHONE_QUERY`,
+`SIDEWAYS_QUERY`) and for the layout in `globals.css` (`car-room`, `sideways`).
+Change them together; a test fails if they differ.
 
 The panel is compiled out of production builds — the import sits behind a
 `process.env.NODE_ENV === "development"` branch that the bundler resolves at

@@ -8,7 +8,7 @@ import {
   stageDefaultsFor,
 } from "./stage-config";
 import { parseStageFile, serializeStageFile } from "./stage-file";
-import { PHONE_QUERY } from "./stage-profile";
+import { PHONE_QUERY, SIDEWAYS_QUERY } from "./stage-profile";
 
 describe("stage profiles", () => {
   it("gives desktop the shipped defaults untouched", () => {
@@ -91,10 +91,15 @@ describe("stage file", () => {
   });
 });
 
-describe("the phone breakpoint", () => {
-  it("is the same for the layout as for the camera", () => {
+describe("the layout breakpoints", () => {
+  it.each([
+    ["car-room", PHONE_QUERY],
+    ["sideways", SIDEWAYS_QUERY],
+  ])("%s is the same for the layout as for the camera", (name, query) => {
     const css = readFileSync("src/app/globals.css", "utf8");
-    const variant = css.slice(css.indexOf("@custom-variant car-room"));
-    expect(variant).toContain(`@media ${PHONE_QUERY} {`);
+    const start = css.indexOf(`@custom-variant ${name} {`);
+    expect(start).toBeGreaterThan(-1);
+    const variant = css.slice(start, css.indexOf("\n}\n", start));
+    expect(variant).toContain(`@media ${query} {`);
   });
 });

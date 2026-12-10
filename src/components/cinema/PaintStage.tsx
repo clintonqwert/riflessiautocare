@@ -15,9 +15,12 @@ import { Environment, Lightformer, PerformanceMonitor } from "@react-three/drei"
 import {
   Euler,
   MathUtils,
+  PerspectiveCamera,
   Quaternion,
   Vector3,
+  WebGLRenderer,
   type MeshPhysicalMaterial,
+  type WebGLRendererParameters,
 } from "three";
 import { isTouchDevice } from "./capability";
 import { CarModel } from "./CarModel";
@@ -26,15 +29,18 @@ import { lightInput } from "./light-input";
 import { Plinth } from "./Plinth";
 import { createSampledPose, samplePose } from "./pose";
 import { stageProgress } from "./scroll-progress";
+import { sidewaysView } from "./sideways-view";
 import {
   cloneStageConfig,
   COMPOSED_ASPECT,
   getStageProfile,
+  isSideways,
   livePoses,
   stageConfig,
   subscribeToStageConfig,
   type StageConfig,
 } from "./stage-config";
+import { waitForShaders } from "./wait-for-shaders";
 
 /**
  * Values that are not worth exposing in the tuning panel — the clearcoat layer
@@ -54,10 +60,17 @@ const MAX_DPR_TOUCH = 1.5;
 
 type MaterialRef = RefObject<MeshPhysicalMaterial | null>;
 
+function sameValues(a: object, b: object): boolean {
+  const other = new Map(Object.entries(b));
+  return Object.entries(a).every(([key, value]) => other.get(key) === value);
+}
+
 /**
  * An immutable snapshot of the config for render-time use. The live object is
  * mutated in place, which React cannot see — taking a copy on every change
- * gives components real values with real identities to depend on.
+ * gives components real values with real identities to depend on. Only a group
+ * whose values changed gets a new identity: swapping the phone and desktop
+ * profiles changes the camera, and must not rebuild the car's materials.
  *
  * In production nothing calls `setStageValue`, so this resolves once and never
  * updates again. Per-frame animation still reads the live object directly in
@@ -66,10 +79,54 @@ type MaterialRef = RefObject<MeshPhysicalMaterial | null>;
 function useStageSnapshot(): StageConfig {
   const [snapshot, setSnapshot] = useState(cloneStageConfig);
   useEffect(
-    () => subscribeToStageConfig(() => setSnapshot(cloneStageConfig())),
+    () =>
+      subscribeToStageConfig((group) => {
+        const next = { ...stageConfig[group] };
+        setSnapshot((current) =>
+          sameValues(current[group], next) ? current : { ...current, [group]: next },
+        );
+      }),
     [],
   );
   return snapshot;
+}
+
+/**
+ * Fits the composed picture to the canvas's shape. Runs every frame, because
+ * the tuner and a turned phone both change the answer, but only touches the
+ * camera when it has changed.
+ */
+function frameCamera(
+  camera: PerspectiveCamera,
+  { width, height }: { width: number; height: number },
+) {
+  const composed = stageConfig.camera.fov;
+  const { fov, right, down } = isSideways()
+    ? sidewaysView(composed, width, height)
+    : {
+        fov: fitFov(composed, width / height, COMPOSED_ASPECT[getStageProfile()]),
+        right: 0,
+        down: 0,
+      };
+  const shifted = right !== 0 || down !== 0;
+  const view = camera.view?.enabled ? camera.view : null;
+  const same =
+    camera.fov === fov &&
+    (shifted
+      ? view?.offsetX === -right &&
+        view.offsetY === -down &&
+        view.fullWidth === width &&
+        view.fullHeight === height
+      : view === null);
+  if (same) return;
+
+  camera.fov = fov;
+  // Both of these update the projection matrix.
+  if (shifted) camera.setViewOffset(width, height, -right, -down, width, height);
+  else {
+    camera.clearViewOffset();
+    camera.updateProjectionMatrix();
+  }
 }
 
 /**
@@ -136,17 +193,7 @@ function StageDirector({ materialRef }: { materialRef: MaterialRef }) {
     }
 
     const camera = state.camera;
-    if ("fov" in camera) {
-      const fov = fitFov(
-        stageConfig.camera.fov,
-        state.size.width / state.size.height,
-        COMPOSED_ASPECT[getStageProfile()],
-      );
-      if (camera.fov !== fov) {
-        camera.fov = fov;
-        camera.updateProjectionMatrix();
-      }
-    }
+    if (camera instanceof PerspectiveCamera) frameCamera(camera, state.size);
 
     // The light follows the pointer. Turning the baked environment moves every
     // reflection on the body at once for the cost of one uniform; moving a
@@ -272,18 +319,39 @@ function Warmup({ onDone }: { onDone: () => void }) {
   const gl = useThree((state) => state.gl);
   const scene = useThree((state) => state.scene);
   const camera = useThree((state) => state.camera);
-  useEffect(() => {
-    let cancelled = false;
-    const done = () => {
-      if (!cancelled) onDone();
-    };
-    // If it cannot be done ahead of time, the first frame does it after all.
-    gl.compileAsync(scene, camera).then(done, done);
-    return () => {
-      cancelled = true;
-    };
-  }, [gl, scene, camera, onDone]);
+  useEffect(
+    () => waitForShaders(gl, scene, camera, onDone),
+    [gl, scene, camera, onDone],
+  );
   return null;
+}
+
+/**
+ * Makes the renderer, or reports that the browser refused one.
+ *
+ * Left to itself, Canvas creates it inside a promise nobody is watching: a
+ * refusal (too many contexts open, a blocked GPU) would skip the error boundary
+ * and leave a dead canvas on the page. Remembers what it made, because Canvas
+ * may ask again before it has been handed the first.
+ */
+function createRendererFactory(onRefused: () => void) {
+  let renderer: WebGLRenderer | undefined;
+  return async (defaults: WebGLRendererParameters): Promise<WebGLRenderer> => {
+    try {
+      renderer ??= new WebGLRenderer({
+        ...defaults,
+        antialias: true,
+        alpha: true,
+        powerPreference: "high-performance",
+      });
+      return renderer;
+    } catch {
+      onRefused();
+      // Never settles: there is nothing to render, and the stage is on its way
+      // out.
+      return new Promise<never>(() => {});
+    }
+  };
 }
 
 interface PaintStageProps {
@@ -291,6 +359,8 @@ interface PaintStageProps {
   /** The car is in the scene and ready to draw, so the stage is worth showing. */
   onReady: () => void;
   onContextLost: () => void;
+  /** The browser would not give the stage a WebGL context at all. */
+  onRefused: () => void;
 }
 
 /**
@@ -298,10 +368,16 @@ interface PaintStageProps {
  * through a dynamic import — this module and its three/drei dependencies stay
  * out of the main bundle entirely.
  */
-export default function PaintStage({ active, onReady, onContextLost }: PaintStageProps) {
+export default function PaintStage({
+  active,
+  onReady,
+  onContextLost,
+  onRefused,
+}: PaintStageProps) {
   const materialRef = useRef<MeshPhysicalMaterial | null>(null);
   const config = useStageSnapshot();
   const [touch] = useState(isTouchDevice);
+  const [createRenderer] = useState(() => createRendererFactory(onRefused));
   const [maxDpr, setMaxDpr] = useState(touch ? MAX_DPR_TOUCH : MAX_DPR);
 
   // Measured from the loaded model rather than assumed, so the plinth stays
@@ -319,9 +395,10 @@ export default function PaintStage({ active, onReady, onContextLost }: PaintStag
     <>
       {/* The canvas renders with alpha, so this gradient is what the form is
           read against. Kept in CSS rather than in the scene: free to render,
-          and one place to tune the separation. */}
+          and one place to tune the separation. It follows the car to the right
+          on a sideways phone (sideways-view.ts). */}
       <div
-        className="stage-backdrop absolute inset-0"
+        className="stage-backdrop absolute inset-0 sideways:[--stage-backdrop-x:76%]"
         style={{ "--stage-backdrop-lift": `${config.backdrop.lift}%` } as CSSProperties}
       />
       <Canvas
@@ -330,7 +407,7 @@ export default function PaintStage({ active, onReady, onContextLost }: PaintStag
         // Nor is anything drawn until the shaders are ready (see Warmup).
         frameloop={active && warm ? "always" : "never"}
         dpr={[1, maxDpr]}
-        gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+        gl={createRenderer}
         camera={{
           fov: config.camera.fov,
           near: 0.1,

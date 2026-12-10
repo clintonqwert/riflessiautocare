@@ -5,6 +5,8 @@
 **Decision:** Touch devices get the interactive car. This reverses the gate that kept the stage to wide screens with a mouse.
 
 - Phones have their own camera positions and scroll feel, tuned by the owner, with the car below the copy. Upright tablets share them; sideways tablets use the desktop layout and positions. Tablets first used desktop's both ways, and the owner changed it once it was clear that, upright, the fade behind the copy hid most of the car.
+- Phones turned sideways get the car too, beside the copy. They first kept the static page for lack of room, and the owner asked for the car there. They have no camera positions of their own: the desktop picture is fitted under the header, against the right-hand edge, so retuning desktop retunes them.
+- The room for the car is in the page from the first paint, and a device that turns out not to get it closes the gaps. Adding the room later made a reload land on the wrong section.
 - Scrolling on touch stays native: no Lenis and no settle. The camera rests on each act through the hold alone.
 - The 3D download waits until the page has loaded and gone idle.
 

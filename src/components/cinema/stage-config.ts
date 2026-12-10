@@ -1,6 +1,12 @@
 import { NERO } from "@/lib/design-tokens";
 import { getCinemaActs } from "@/lib/content/cinema";
-import { detectStageProfile, PHONE_QUERY, type StageProfile } from "./stage-profile";
+import {
+  detectStageProfile,
+  isSidewaysPhone,
+  PHONE_QUERY,
+  SIDEWAYS_QUERY,
+  type StageProfile,
+} from "./stage-profile";
 
 /**
  * Every tunable value for the homepage stage, in one place.
@@ -253,6 +259,13 @@ export function getStageProfile(): StageProfile {
   return activeProfile;
 }
 
+let sideways = typeof window !== "undefined" && isSidewaysPhone();
+
+/** Whether this is a phone on its side, kept up to date for the render loop. */
+export function isSideways(): boolean {
+  return sideways;
+}
+
 /**
  * The values the scene actually reads: the active profile's defaults, unless
  * the dev panel has changed something.
@@ -364,6 +377,9 @@ if (typeof window !== "undefined") {
     activeProfile = detectStageProfile();
     resetStageConfig();
     resetPoses();
+  });
+  window.matchMedia(SIDEWAYS_QUERY).addEventListener("change", (event) => {
+    sideways = event.matches;
   });
 }
 

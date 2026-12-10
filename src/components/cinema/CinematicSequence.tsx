@@ -72,7 +72,7 @@ function StageLayer({
     if (exhausted) onFailed();
   }, [exhausted, onFailed]);
 
-  // A rotated phone can take the stage away again.
+  // Reduced motion switched on mid-visit takes the stage away again.
   useEffect(() => () => onCoveredChange(false), [onCoveredChange]);
 
   if (exhausted) return null;
@@ -90,6 +90,7 @@ function StageLayer({
           active={active}
           onReady={handleReady}
           onContextLost={handleContextLost}
+          onRefused={onFailed}
         />
       </StageBoundary>
     </div>
@@ -101,14 +102,14 @@ function ActPanel({
   index,
   slot,
   actions,
-  staged,
+  roomy,
 }: {
   act: CinemaAct;
   index: number;
   slot?: ReactNode;
   actions?: ReactNode;
-  /** The 3D stage is behind this act, so a phone leaves room for the car. */
-  staged: boolean;
+  /** Leave room for the car below the copy, on a phone or an upright tablet. */
+  roomy: boolean;
 }) {
   // The opening act carries the page's h1; the rest are siblings under it.
   const Heading = index === 0 ? "h1" : "h2";
@@ -119,9 +120,8 @@ function ActPanel({
       id={act.id}
       aria-labelledby={headingId}
       {...{ [ACT_ATTRIBUTE]: "" }}
-      // Drives the `car-room:` classes below, for phones and upright tablets. See
-      // globals.css for why the hero does not wait for `staged`.
-      data-car-room={staged ? "yes" : index === 0 ? "hero" : undefined}
+      // Drives the `car-room:` classes below — see globals.css.
+      data-car-room={roomy ? "" : undefined}
       className={cn(
         "relative flex flex-col justify-center",
         // From md up, a full viewport per act is what gives the stage room to
@@ -133,6 +133,13 @@ function ActPanel({
         "car-room:min-h-svh car-room:justify-start car-room:pb-10",
         // Clear of the sticky header — except the hero, which starts below it.
         index === 0 ? "car-room:pt-8" : "car-room:pt-20",
+        // A sideways phone gets the desktop arrangement in half the height: the
+        // hero fills what the header leaves, the rest start clear of it, and
+        // below md all of them end clear of the StickyBookBar.
+        index === 0
+          ? "sideways:min-h-[calc(100svh-4rem)] sideways:pt-3"
+          : "sideways:min-h-svh sideways:pt-20",
+        "sideways:pb-20 md:sideways:pb-4",
       )}
     >
       <div className="mx-auto w-full max-w-container px-5 car-room:flex car-room:flex-col md:px-8">
@@ -143,22 +150,22 @@ function ActPanel({
           className="car-room:relative car-room:isolate car-room:before:absolute car-room:before:-inset-x-5 car-room:before:-inset-y-12 car-room:before:-z-10 car-room:before:bg-[linear-gradient(180deg,transparent,color-mix(in_oklab,var(--color-surface)_88%,transparent)_3rem,color-mix(in_oklab,var(--color-surface)_88%,transparent)_calc(100%-3rem),transparent)] md:car-room:before:-inset-x-8"
           data-reveal
         >
-          <div className="max-w-xl">
-            <p className="text-[13px] font-semibold uppercase tracking-[0.16em] text-accent">
+          <div className="max-w-xl sideways:max-w-[50%]">
+            <p className="text-[13px] font-semibold uppercase tracking-[0.16em] text-accent sideways:text-[11px] sideways:whitespace-nowrap">
               {act.eyebrow}
             </p>
             <Heading
               id={headingId}
               className={
                 index === 0
-                  ? "mt-5 text-display-sm font-medium tracking-tight text-fg text-balance car-room:mt-3 md:text-display lg:text-display-lg"
-                  : "mt-5 text-3xl font-medium tracking-tight text-fg text-balance car-room:mt-3 md:text-[2.75rem] md:leading-[1.1]"
+                  ? "mt-5 text-display-sm font-medium tracking-tight text-fg text-balance car-room:mt-3 md:text-display lg:text-display-lg sideways:mt-2 sideways:text-[1.75rem] sideways:leading-[1.1]"
+                  : "mt-5 text-3xl font-medium tracking-tight text-fg text-balance car-room:mt-3 md:text-[2.75rem] md:leading-[1.1] sideways:mt-2 sideways:text-2xl sideways:leading-[1.15]"
               }
             >
               {act.heading}
             </Heading>
-            <div aria-hidden className="riflesso-line mt-7 w-24 car-room:mt-4" />
-            <p className="mt-6 text-lg leading-relaxed text-muted car-room:mt-4 md:text-xl">
+            <div aria-hidden className="riflesso-line mt-7 w-24 car-room:mt-4 sideways:mt-2.5" />
+            <p className="mt-6 text-lg leading-relaxed text-muted car-room:mt-4 md:text-xl sideways:mt-2.5 sideways:text-sm sideways:leading-normal">
               {act.body}
             </p>
           </div>
@@ -168,7 +175,7 @@ function ActPanel({
             them. A phone does not, so there they follow the car — and its
             StickyBookBar keeps booking on screen meanwhile. */}
         {actions && (
-          <div className="mt-12 max-md:car-room:order-1 max-md:car-room:mt-0 md:car-room:mt-8">
+          <div className="mt-12 max-md:car-room:order-1 max-md:car-room:mt-0 md:car-room:mt-8 sideways:mt-4">
             {actions}
           </div>
         )}
@@ -176,9 +183,12 @@ function ActPanel({
             so that starts below the car rather than on top of it. */}
         <div
           aria-hidden
-          className={cn("hidden h-[45svh] car-room:block", slot && "md:car-room:h-[75svh]")}
+          className={cn(
+            "hidden h-[45svh] car-room:block noscript:hidden",
+            slot && "md:car-room:h-[75svh]",
+          )}
         />
-        {slot && <div className="mt-12 car-room:mt-0">{slot}</div>}
+        {slot && <div className="mt-12 car-room:mt-0 sideways:mt-6">{slot}</div>}
       </div>
     </section>
   );
@@ -244,8 +254,8 @@ export function CinematicSequence({ acts, slots, actions }: CinematicSequencePro
           (ActPanel) and this only settles the top of the screen.
         */}
         <div
-          data-car-room={cinematic ? "yes" : undefined}
-          className="absolute inset-0 bg-[linear-gradient(180deg,var(--color-surface)_0%,color-mix(in_oklab,var(--color-surface)_82%,transparent)_45%,transparent_100%)] md:bg-[linear-gradient(100deg,var(--color-surface)_0%,var(--color-surface)_38%,color-mix(in_oklab,var(--color-surface)_92%,transparent)_54%,transparent_82%)] car-room:bg-[linear-gradient(180deg,var(--color-surface)_0%,color-mix(in_oklab,var(--color-surface)_70%,transparent)_35%,transparent_55%)]"
+          data-car-room={capability !== "static" ? "" : undefined}
+          className="absolute inset-0 bg-[linear-gradient(180deg,var(--color-surface)_0%,color-mix(in_oklab,var(--color-surface)_82%,transparent)_45%,transparent_100%)] md:bg-[linear-gradient(100deg,var(--color-surface)_0%,var(--color-surface)_38%,color-mix(in_oklab,var(--color-surface)_92%,transparent)_54%,transparent_82%)] car-room:bg-[linear-gradient(180deg,var(--color-surface)_0%,color-mix(in_oklab,var(--color-surface)_70%,transparent)_35%,transparent_55%)] sideways:bg-[linear-gradient(90deg,var(--color-surface)_0%,color-mix(in_oklab,var(--color-surface)_92%,transparent)_38%,transparent_66%)]"
         />
       </div>
 
@@ -260,7 +270,9 @@ export function CinematicSequence({ acts, slots, actions }: CinematicSequencePro
             index={i}
             slot={slots?.[act.id]}
             actions={actions?.[act.id]}
-            staged={cinematic}
+            // The hero fills the first screen either way, and closing its gap
+            // would shift the page in front of someone who just arrived.
+            roomy={i === 0 || capability !== "static"}
           />
         ))}
       </div>
