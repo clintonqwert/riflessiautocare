@@ -9,7 +9,9 @@ import {
   INTRO_ID,
   INTRO_MAX_MS,
   INTRO_MIN_MS,
+  INTRO_MODE_ATTRIBUTE,
   INTRO_SEEN_KEY,
+  type IntroMode,
 } from "./intro";
 
 /** Where the stage has got to. Real steps, not a guessed percentage. */
@@ -25,7 +27,7 @@ const STEPS: { phase: StagePhase; label: string }[] = [
 const FADE_MS = 700;
 
 // Built once per module: the same string on the server and in the browser.
-const SCRIPT = buildIntroScript();
+const SCRIPT = buildIntroScript({ dev: process.env.NODE_ENV === "development" });
 
 const noSubscription = () => () => {};
 
@@ -64,7 +66,11 @@ interface IntroCurtainProps {
 export function IntroCurtain({ phase, settled, onShow }: IntroCurtainProps) {
   const ref = useRef<HTMLDivElement>(null);
   const skipRef = useRef<HTMLButtonElement>(null);
-  const [showing, setShowing] = useState(false);
+  // Null until hydration has read what the script decided.
+  const [mode, setMode] = useState<IntroMode | null>(null);
+  const showing = mode !== null;
+  // Development's `?intro=hold`: up until Skip or Escape, for design work.
+  const holding = mode === "hold";
   const [closing, setClosing] = useState(false);
   const [gone, setGone] = useState(false);
   const [readable, setReadable] = useState(false);
@@ -72,8 +78,9 @@ export function IntroCurtain({ phase, settled, onShow }: IntroCurtainProps) {
 
   // Read once, after hydration: the script has already decided.
   useEffect(() => {
-    if (ref.current?.hasAttribute("data-show")) {
-      setShowing(true);
+    const el = ref.current;
+    if (el?.hasAttribute("data-show")) {
+      setMode(el.getAttribute(INTRO_MODE_ATTRIBUTE) === "hold" ? "hold" : "auto");
       onShow();
     } else {
       setGone(true);
@@ -85,11 +92,11 @@ export function IntroCurtain({ phase, settled, onShow }: IntroCurtainProps) {
   const close = useCallback(() => setClosing(true), []);
   // Skip, Escape and the cap close it; the stage settling lifts it too, once
   // the line has been up long enough to read.
-  const lifted = closing || (showing && settled && readable);
+  const lifted = closing || (showing && !holding && settled && readable);
 
   // Both limits count from landing, not from hydration.
   useEffect(() => {
-    if (!showing) return;
+    if (!showing || holding) return;
     const since = performance.now();
     const shortest = setTimeout(() => setReadable(true), Math.max(0, INTRO_MIN_MS - since));
     const longest = setTimeout(close, Math.max(0, INTRO_MAX_MS - since));
@@ -97,7 +104,7 @@ export function IntroCurtain({ phase, settled, onShow }: IntroCurtainProps) {
       clearTimeout(shortest);
       clearTimeout(longest);
     };
-  }, [showing, close]);
+  }, [showing, holding, close]);
 
   // While it is up: the page stays still behind it, focus stays on Skip, and
   // Escape lifts it. The gutter stays, so nothing behind shifts sideways when

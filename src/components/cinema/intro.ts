@@ -9,6 +9,15 @@ import {
 /** The intro curtain's element id; the inline script finds it by this. */
 export const INTRO_ID = "stage-intro";
 
+/**
+ * Development only: `?intro` (or `?intro=auto`) forces the intro on a homepage load whatever the
+ * checks say, and `?intro=hold` keeps it up until Skip or Escape, for working on
+ * its design. The script records the mode on the curtain for React to read.
+ */
+export const INTRO_DEV_PARAM = "intro";
+export const INTRO_MODE_ATTRIBUTE = "data-intro-mode";
+export type IntroMode = "auto" | "hold";
+
 /** Set once the intro has been seen, so it plays once per visit. */
 export const INTRO_SEEN_KEY = "riflessi:intro-seen";
 
@@ -65,10 +74,17 @@ export function introAllowed(signals: IntroSignals): boolean {
  * Any failure (storage blocked in a private window, an old browser) leaves the
  * curtain hidden: the page without the intro is the safe answer.
  */
-export function buildIntroScript(): string {
+export function buildIntroScript({ dev = false }: { dev?: boolean } = {}): string {
+  // Only a development build gets the override; production's script has no
+  // trace of it.
+  const override = dev
+    ? `var q=new URLSearchParams(location.search).get(${JSON.stringify(INTRO_DEV_PARAM)});
+if(q!==null){el.setAttribute(${JSON.stringify(INTRO_MODE_ATTRIBUTE)},q==="hold"?"hold":"auto");el.removeAttribute("hidden");el.setAttribute("data-show","");return;}
+`
+    : "";
   return `(function(){try{
 var el=document.getElementById(${JSON.stringify(INTRO_ID)});if(!el)return;
-var n=navigator,c=n.connection;
+${override}var n=navigator,c=n.connection;
 if(matchMedia(${JSON.stringify(REDUCED_MOTION_QUERY)}).matches)return;
 if(c&&c.saveData)return;
 if(n.deviceMemory!==undefined&&n.deviceMemory<${MIN_DEVICE_MEMORY_GB})return;
