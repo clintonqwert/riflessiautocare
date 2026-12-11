@@ -3,8 +3,9 @@
 Findings from the Senior Staff review of PR #1 (`feat/site-foundation`). None
 block merge to the feature line. They are scheduled to be fixed **as the site
 is built** — each is mapped to the PR that naturally touches that code. The
-three P1s and the owner TODOs are **launch-gating**: close them before the real
-domain is promoted to production.
+three P1s and the owner TODOs were **launch-gating**. The P1s are closed, and the
+site launched with every owner TODO confirmed except the legal review, which
+remains open (below).
 
 Status legend: ⬜ open · 🔜 scheduled · ✅ done
 
@@ -22,15 +23,19 @@ Status legend: ⬜ open · 🔜 scheduled · ✅ done
 
 ## Owner TODOs — confirm before public launch (business, not code)
 
-- ⬜ **Pricing figures** in `pricing.ts` are placeholders (`TODO(owner)`) — publishing placeholder prices is a business/legal risk.
-- ⬜ **`CONTACT_EMAIL`** (`hello@riflessiautocare.ca`) and the **production domain / `SITE_URL`** are unconfirmed — they feed canonicals, OG, sitemap, schema, and the footer `mailto`.
-- ⬜ **Stats hours figure** in `stats.ts` needs owner confirmation.
-- ⬜ **Legal review of `/privacy` and `/terms`.** `legal.ts` holds plain-language drafts written to match what the code actually does — not lawyer-reviewed. Inline `TODO(owner)` markers flag the four open gaps: data retention period, cancellation/deposit policy, insurance wording, and the registered business name.
-- ⬜ **`BOOKING_WEBHOOK_URL` must be set in the production environment.** Since PR #3 the form fails loud without it — visitors are told the request did not send, rather than being shown a false confirmation.
+The site launched as 1.0.0 with everything below confirmed except the legal
+review. Sources: `ai-context/08-decisions.md` and `ai-context/05-roadmap.md`.
 
-## Pre-launch gate (do not promote the real domain until all checked)
+- ✅ **Pricing figures** in `pricing.ts`: owner-confirmed as real (2026-09-29, release 1.0.0).
+- ✅ **`CONTACT_EMAIL`** (`hello@riflessiautocare.ca`) and the **production domain / `SITE_URL`**: the domain is live and the inbox receives mail (2026-09-28). `https://riflessiautocare.ca` (no www) is canonical, and `www` redirects to it with a 308 (2026-09-29).
+- ✅ **Stats hours figure** in `stats.ts`: the "6h+" figure is owner-confirmed (2026-09-29).
+- ✅ **Booking delivery in production:** both forms post to the owner's Formspree endpoints (`BOOKING_WEBHOOK_URL`, `CONTACT_WEBHOOK_URL`, 2026-09-28). One real submission from each form reached the inbox before `v1.0.0` was tagged (2026-10-06).
+- ⬜ **Legal review of `/privacy` and `/terms`.** `legal.ts` holds plain-language drafts that match what the code does; no lawyer has reviewed them. Inline `TODO(owner)` markers flag the open gaps: data retention period (and deleting submissions from Formspree), cancellation/deposit policy, insurance wording, and the registered business name.
+- ⬜ **Phone number:** decide whether to publish one (`TODO(owner)` in `site.ts`).
+
+## Pre-launch gate
 
 - ✅ #1 lead-loss path closed — fail-loud + pre-filled `mailto` fallback (PR #3)
 - ✅ #2 all nav routes resolve — 16/16 internal links verified on a production build (PR #3)
 - ✅ #3 thank-you SEO contradiction fixed (PR #2)
-- ⬜ Owner TODOs confirmed (pricing, email, domain, stats, legal review, webhook env var)
+- ✅ Owner TODOs confirmed for launch (pricing, email, domain, stats, webhook). The legal review and the phone number decision stay open after launch.
