@@ -15,7 +15,7 @@
 1. Finish the booking pipeline tests. Validation, the timing gate, payload shaping and no-retry-on-4xx are covered (`src/lib/*.test.ts`). The 5xx retry/backoff and the request timeout in `src/lib/crm.ts` are not.
 2. Add a `lighthouserc.json` and a Lighthouse step to CI so the documented budget is enforced rather than described. Driftpilot's config is the reference.
 3. Add a scoped Content-Security-Policy — the 3D stage and the analytics scripts determine what it can allow.
-4. Alert on a failed booking: post the whole lead to Slack, as Driftpilot's `src/lib/alert.ts` does, so it reaches someone before the runtime log expires. Today it reaches nobody unless the visitor sends the pre-filled email. Then add error monitoring with alerting for the rest of the site.
+4. Add error monitoring with alerting for the rest of the site. Failed leads already alert Slack (`src/lib/alert.ts`).
 
 ## Growth
 
