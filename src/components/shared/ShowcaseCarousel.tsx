@@ -30,7 +30,7 @@ export function ShowcaseCarousel({
   heading: string;
   lede?: string;
 }) {
-  const trackRef = useRef<HTMLUListElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
   const [atStart, setAtStart] = useState(true);
   const [atEnd, setAtEnd] = useState(false);
 
@@ -74,17 +74,17 @@ export function ShowcaseCarousel({
             heading={heading}
             lede={lede}
           />
-          {/* Hidden from assistive tech: the region below is directly
-              scrollable, so announcing these would offer a second, redundant
-              way to do the same thing. */}
+          {/* Hidden from assistive tech and out of the tab order: the region
+              below is directly scrollable, so announcing these would offer a
+              second, redundant way to do the same thing. */}
           <div className="hidden shrink-0 gap-2 md:flex" aria-hidden>
-            <button type="button" onClick={() => nudge(-1)} disabled={atStart} className={arrow}>
+            <button type="button" tabIndex={-1} onClick={() => nudge(-1)} disabled={atStart} className={arrow}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
                 <path d="M15 5l-7 7 7 7" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
               <span className="sr-only">Previous</span>
             </button>
-            <button type="button" onClick={() => nudge(1)} disabled={atEnd} className={arrow}>
+            <button type="button" tabIndex={-1} onClick={() => nudge(1)} disabled={atEnd} className={arrow}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
                 <path d="M9 5l7 7-7 7" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
@@ -93,39 +93,42 @@ export function ShowcaseCarousel({
           </div>
         </div>
 
-        <ul
+        {/* The region scrolls; the list inside keeps its list semantics. */}
+        <div
           ref={trackRef}
           onScroll={sync}
           tabIndex={0}
           role="region"
           aria-label={`${heading} — ${items.length} photos, scrollable`}
-          className="mt-12 flex snap-x snap-mandatory gap-5 overflow-x-auto pb-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent [scrollbar-width:thin]"
+          className="mt-12 snap-x snap-mandatory overflow-x-auto pb-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent [scrollbar-width:thin]"
         >
-          {items.map((item, i) => (
-            <li
-              key={item.src}
-              className="w-[78vw] shrink-0 snap-start sm:w-[52vw] md:w-[38%] lg:w-[30%]"
-            >
-              <figure>
-                <div className="relative aspect-[4/3] overflow-hidden rounded-lg border border-line">
-                  <Image
-                    src={item.src}
-                    alt={item.alt}
-                    fill
-                    sizes="(min-width: 1024px) 30vw, (min-width: 768px) 38vw, 78vw"
-                    loading={i < 2 ? "eager" : "lazy"}
-                    className="object-cover"
-                  />
-                </div>
-                {item.caption && (
-                  <figcaption className="mt-3 text-sm leading-relaxed text-muted">
-                    {item.caption}
-                  </figcaption>
-                )}
-              </figure>
-            </li>
-          ))}
-        </ul>
+          <ul className="flex gap-5">
+            {items.map((item, i) => (
+              <li
+                key={item.src}
+                className="w-[78vw] shrink-0 snap-start sm:w-[52vw] md:w-[38%] lg:w-[30%]"
+              >
+                <figure>
+                  <div className="relative aspect-[4/3] overflow-hidden rounded-lg border border-line">
+                    <Image
+                      src={item.src}
+                      alt={item.alt}
+                      fill
+                      sizes="(min-width: 1024px) 30vw, (min-width: 768px) 38vw, 78vw"
+                      loading={i < 2 ? "eager" : "lazy"}
+                      className="object-cover"
+                    />
+                  </div>
+                  {item.caption && (
+                    <figcaption className="mt-3 text-sm leading-relaxed text-muted">
+                      {item.caption}
+                    </figcaption>
+                  )}
+                </figure>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </section>
   );

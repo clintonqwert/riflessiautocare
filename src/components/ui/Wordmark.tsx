@@ -11,6 +11,8 @@ export function Wordmark() {
       <RiflessiMark className="h-[18px] w-auto shrink-0 text-fg" />
       <span className="font-serif text-xl font-medium tracking-tight text-fg">
         Riflessi
+        {/* A real space, so the link's text reads "Riflessi Auto Care"; the margin does the visible spacing. */}
+        <span className="sr-only"> </span>
         <span className="ml-2 align-middle text-[11px] font-sans font-semibold uppercase tracking-[0.18em] text-accent">
           Auto Care
         </span>

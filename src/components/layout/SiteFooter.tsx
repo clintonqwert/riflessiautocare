@@ -114,7 +114,7 @@ export function SiteFooter() {
           visitors, not just a file in the repo — so it lives here rather than
           only in docs/maintenance/STAGE-MODEL.md.
         */}
-        <p className="mt-4 text-[11px] leading-relaxed text-muted/70">
+        <p className="mt-4 text-[11px] leading-relaxed text-muted">
           Homepage 3D model{" "}
           <a
             href="https://skfb.ly/6Z9tX"
