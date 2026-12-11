@@ -10,7 +10,7 @@ import { getStats } from "@/lib/content/stats";
 import { getDemoFilm } from "@/lib/content/film";
 import { getShowcase } from "@/lib/content/showcase";
 import { getCinemaActs } from "@/lib/content/cinema";
-import { PRIMARY_CTA } from "@/lib/content/navigation";
+import { PRIMARY_CTA, SECONDARY_CTA } from "@/lib/content/navigation";
 import { CinematicSequence } from "@/components/cinema/CinematicSequence";
 import { ServiceCards } from "@/components/home/ServiceCards";
 import { WhySection } from "@/components/home/WhySection";
@@ -44,34 +44,31 @@ export default function HomePage() {
   return (
     <>
       {/*
-        Slots are server-rendered and handed to the client sequence as props,
+        Slots and actions are server-rendered and handed to the client sequence as props,
         so the service links and CTAs are in the HTML whether or not the 3D
         stage ever loads.
       */}
       <CinematicSequence
         acts={acts}
-        slots={{
+        slots={{ services: <ServiceCards services={services} /> }}
+        actions={{
+          // Phones have both of these in StickyBookBar, always on screen.
           arrival: (
-            <div className="flex flex-col gap-3 sm:flex-row">
+            <div className="hidden gap-3 md:flex">
               <Link
                 href={PRIMARY_CTA.href}
-                className={buttonClasses({ size: "lg", className: "w-full sm:w-auto" })}
+                className={buttonClasses({ size: "lg" })}
               >
                 {PRIMARY_CTA.label}
               </Link>
               <Link
-                href="/pricing"
-                className={buttonClasses({
-                  variant: "secondary",
-                  size: "lg",
-                  className: "w-full sm:w-auto",
-                })}
+                href={SECONDARY_CTA.href}
+                className={buttonClasses({ variant: "secondary", size: "lg" })}
               >
-                See Packages &amp; Pricing
+                {SECONDARY_CTA.label}
               </Link>
             </div>
           ),
-          services: <ServiceCards services={services} />,
           invitation: (
             <div className="flex flex-col gap-3 sm:flex-row">
               <Link

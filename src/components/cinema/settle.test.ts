@@ -49,6 +49,11 @@ describe("settleTarget", () => {
  */
 class FakeLenis implements SettleSource {
   scroll = 0;
+  /** Set once the page has been moved without Lenis noticing. */
+  private swallowed: number | null = null;
+  get actualScroll() {
+    return this.swallowed ?? this.scroll;
+  }
   direction: 1 | -1 | 0 = 0;
   isScrolling: boolean | "smooth" | "native" = false;
   glides: { target: number; onComplete: () => void }[] = [];
@@ -111,6 +116,10 @@ class FakeLenis implements SettleSource {
     this.isScrolling = false;
     this.emit();
     glide.onComplete();
+  }
+  /** A keyboard or scrollbar jump whose one scroll event Lenis ignored. */
+  swallowedNative(to: number) {
+    this.swallowed = to;
   }
   /** A keyboard or scrollbar scroll to `to`. */
   native(to: number) {
@@ -183,6 +192,14 @@ describe("createSettle", () => {
     lenis.scroll = 700;
     lenis.wheel(800);
     lenis.native(840);
+    vi.advanceTimersByTime(1_000);
+    expect(lenis.glides).toHaveLength(0);
+  });
+
+  it("leaves a jump that Lenis never noticed where it landed", () => {
+    lenis.scroll = 700;
+    lenis.wheel(800);
+    lenis.swallowedNative(2000);
     vi.advanceTimersByTime(1_000);
     expect(lenis.glides).toHaveLength(0);
   });

@@ -22,6 +22,11 @@ export const PRIMARY_CTA: NavLink = {
   href: "/contact",
 };
 
+export const SECONDARY_CTA: NavLink = {
+  label: "See Packages & Pricing",
+  href: "/pricing",
+};
+
 export const SERVICES_NAV: NavLink[] = SERVICE_SLUGS.map((slug) => ({
   label: SERVICE_LABELS[slug],
   href: `/services/${slug}`,

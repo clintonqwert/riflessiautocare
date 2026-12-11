@@ -1,5 +1,5 @@
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "inverse";
-export type ButtonSize = "sm" | "md" | "lg";
+export type ButtonSize = "sm" | "md" | "lg" | "compact";
 
 const base =
   "inline-flex items-center justify-center gap-2 rounded-pill font-semibold transition-[color,background-color,border-color,transform] duration-150 motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none";
@@ -19,6 +19,12 @@ const sizes: Record<ButtonSize, string> = {
   sm: "h-10 px-5 text-sm",
   md: "h-12 px-6 text-sm",
   lg: "h-13 px-7 text-base",
+  /**
+   * As tall as `md`, for two buttons sharing one phone-width row. With enlarged
+   * text the labels wrap and the buttons grow, rather than run off the screen. The side padding is in px so that it does
+   * not take the room the larger text needs.
+   */
+  compact: "min-h-12 min-w-0 px-[10px] py-1 text-center text-sm leading-tight",
 };
 
 /**

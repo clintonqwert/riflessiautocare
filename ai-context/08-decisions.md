@@ -1,5 +1,27 @@
 # Riflessi decision log
 
+## 2026-12-10 — Phones and tablets get the homepage stage
+
+**Decision:** Touch devices get the interactive car. This reverses the gate that kept the stage to wide screens with a mouse.
+
+- Phones have their own camera positions and scroll feel, tuned by the owner, with the car below the copy. Upright tablets share them; sideways tablets use the desktop layout and positions. Tablets first used desktop's both ways, and the owner changed it once it was clear that, upright, the fade behind the copy hid most of the car.
+- Phones turned sideways get the car too, beside the copy. They first kept the static page for lack of room, and the owner asked for the car there. They have no camera positions of their own: the desktop picture is fitted under the header, against the right-hand edge, so retuning desktop retunes them.
+- The room for the car is in the page from the first paint, and a device that turns out not to get it closes the gaps. Adding the room later made a reload land on the wrong section.
+- Scrolling on touch stays native: no Lenis and no settle. The camera rests on each act through the hold alone.
+- The 3D download waits until the page has loaded and gone idle.
+
+**Reason:**
+
+- The light play is the homepage's main idea, and phone visitors never saw it.
+- One set of camera positions cannot serve both shapes: beside the copy on a wide screen, below it on a narrow one.
+- Gliding the page at the end of a flick fights the phone's momentum and the visitor's thumb, which breaks the "never block the scroll" rule.
+
+**Consequence:**
+
+- A phone visit downloads about 1.7 MB more. Lighthouse mobile (median of 5, local production build) went from 100 to 99, with LCP unchanged at 0.9 s, no layout shift, and blocking time from 9 ms to about 100 ms.
+- Anything that changes the car or an act's copy length now has two framings to check.
+- The hero keeps its phone layout from the first paint, before the device is known to be capable. Deciding later shifted the page as it loaded (CLS 0.20).
+
 ## 2026-12-08 — The homepage stage is played with, not just watched
 
 **Decision:** The visitor steers the light on the homepage car, and the camera rests on each act while its copy is on screen.
@@ -20,7 +42,7 @@ The owner chose the soft hold over "one act per swipe" and a timed lock, and wan
 
 **Consequence:**
 
-- Desktop only for now, because `capability.ts` still keeps phones and tablets off the stage. Bringing the stage to phones is the next PR, and it reverses that gate.
+- Desktop only at the time, because `capability.ts` kept phones and tablets off the stage. Reversed on 2026-12-10, above.
 - The feel is owner-tunable in the Stage Tuner's "Interaction" group (`docs/maintenance/STAGE-TUNING.md`).
 - The light's direction is judged by eye: on a curved body seen at three-quarters, the highlights slide along the panels rather than straight across the screen.
 

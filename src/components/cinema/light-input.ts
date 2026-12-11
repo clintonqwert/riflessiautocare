@@ -20,33 +20,47 @@ export const lightInput = { x: 0, y: 0 };
 export const LIGHT_IGNORE_ATTRIBUTE = "data-light-ignore";
 
 /**
- * Feeds `lightInput` from the mouse or pen.
+ * Feeds `lightInput` from the mouse, a pen, or a finger.
  *
  * Listens on the window rather than the canvas: the stage sits behind the copy
  * with `pointer-events: none`, so the canvas itself never sees the pointer.
  * Passive, and it never prevents anything — the page scrolls and clicks exactly
  * as it would without it.
  *
- * Touch is ignored for now: phones and tablets never get the stage
- * (`capability.ts`), so there is nothing for a finger to light yet.
+ * Fingers are read from touch events, not pointer events. The browser cancels
+ * a touch pointer the moment it starts scrolling the page, while touch events
+ * keep arriving — so the light goes on following a thumb that is scrolling.
+ * When the finger lifts, the light stays where it was left.
  */
 export function usePointerLight(enabled: boolean): void {
   useEffect(() => {
     if (!enabled) return;
 
-    const onMove = (event: PointerEvent) => {
-      if (event.pointerType === "touch") return;
-      const target = event.target;
+    const point = (target: EventTarget | null, clientX: number, clientY: number) => {
       if (target instanceof Element && target.closest(`[${LIGHT_IGNORE_ATTRIBUTE}]`)) {
         return;
       }
-      lightInput.x = (event.clientX / window.innerWidth) * 2 - 1;
-      lightInput.y = 1 - (event.clientY / window.innerHeight) * 2;
+      lightInput.x = (clientX / window.innerWidth) * 2 - 1;
+      lightInput.y = 1 - (clientY / window.innerHeight) * 2;
+    };
+    const onMove = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return;
+      point(event.target, event.clientX, event.clientY);
+    };
+    const onTouch = (event: TouchEvent) => {
+      // Two fingers are a pinch-zoom, not someone steering the light.
+      if (event.touches.length !== 1) return;
+      const touch = event.touches[0];
+      point(touch.target, touch.clientX, touch.clientY);
     };
 
     window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("touchstart", onTouch, { passive: true });
+    window.addEventListener("touchmove", onTouch, { passive: true });
     return () => {
       window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("touchstart", onTouch);
+      window.removeEventListener("touchmove", onTouch);
       // Back to the composed light the next time the stage mounts.
       lightInput.x = 0;
       lightInput.y = 0;

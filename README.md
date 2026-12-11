@@ -4,7 +4,7 @@
 
 This repository is the site at [riflessiautocare.ca](https://riflessiautocare.ca), built with Next.js 16, TypeScript, and Tailwind CSS v4 and deployed on Vercel. It is also **version 1 of a reusable Automotive Service Website Framework**: the next detailing or service business is a token and content swap, not a rebuild. The architecture is ported from the [Driftpilot](https://github.com/clintonqwert/driftpilot-site) codebase and hardened here.
 
-**Status:** 1.0.1 (2026-12-08), live since 2026-09-29. See the [release notes](ai-context/11-release-notes.md). The legal pages and some imagery still wait on the owner; [Known gaps](#known-gaps) lists them.
+**Status:** 1.1.0 (2026-12-10), live since 2026-09-29. See the [release notes](ai-context/11-release-notes.md). The legal pages and some imagery still wait on the owner; [Known gaps](#known-gaps) lists them.
 
 ---
 
@@ -21,7 +21,7 @@ Honesty is a hard constraint in the code. The copy never calls the operation a "
 **Site**
 
 - Design language **"Nero Lucido"**: obsidian black with a champagne-bronze accent, Fraunces display serif over Figtree.
-- A homepage built around a scroll-driven 3D stage: a car on a plinth, re-framed across five acts as you scroll. Phones and reduced-motion visitors get the static page instead.
+- A homepage built around a scroll-driven 3D stage: a car on a plinth, re-framed across five acts as you scroll. Phones have their own framing, with the car below the copy; reduced-motion, data-saver and low-powered visitors get the static page instead.
 - Services overview, a page for each of the four services, pricing by vehicle size with add-ons, a gallery (film hero, before/after slider), about, contact, privacy, terms, thank-you, and a custom 404.
 - Two forms on `/contact`: **Book a Detail**, and **Questions first?** for visitors not ready to book. Each delivers server-side to its own Formspree endpoint, which emails the business inbox.
 - Leads are never lost behind a "thanks". A failed delivery shows the visitor an error and an email link pre-filled with their answers. A submission the timing check can't vouch for (JavaScript off, or sent before the page loaded) arrives flagged `[No timing check]` instead of being dropped.

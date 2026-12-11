@@ -91,6 +91,31 @@
   );
 }
 
+/* A phone turned sideways: the car beside the copy, as on desktop, in half the
+   height. Matches SIDEWAYS_QUERY in stage-profile.ts; change them together. */
+@custom-variant sideways {
+  @media (pointer: coarse) and (orientation: landscape) and (min-width: 30rem) and (max-height: 500px) {
+    @slot;
+  }
+}
+
+/* Phone and upright-tablet layout for an act that leaves room for the 3D car
+   below its copy (CinematicSequence). The query matches PHONE_QUERY in
+   stage-profile.ts, which picks the camera positions; change them together.
+   The room is there from the first paint, before any script knows whether the
+   device will get the car: making it later would move the page under someone
+   who had scrolled, and under a browser restoring where they were. Devices that
+   turn out not to get the car lose `data-car-room`, and the gaps close. */
+@custom-variant car-room {
+  @media (prefers-reduced-motion: no-preference) {
+    @media (width < 48rem) and (not ((pointer: coarse) and (orientation: landscape) and (min-width: 30rem) and (max-height: 500px))), (orientation: portrait) and (max-width: 64rem) {
+      &:where([data-car-room], [data-car-room] *) {
+        @slot;
+      }
+    }
+  }
+}
+
 /* Backdrop behind the homepage's WebGL stage. The canvas renders with alpha,
    so this gradient is what the paint form is read against — a lifted pool at
    the centre falling to obsidian at the edges, the way a plinth is lit in a
@@ -99,7 +124,7 @@
 @utility stage-backdrop {
   background:
     radial-gradient(
-      58% 54% at 52% 46%,
+      58% 54% at var(--stage-backdrop-x, 52%) 46%,
       color-mix(
           in oklab,
           var(--color-overlay) var(--stage-backdrop-lift, 82%),

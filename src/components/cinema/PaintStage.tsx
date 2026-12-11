@@ -7,29 +7,40 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type RefObject,
 } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
-import { Environment, Lightformer } from "@react-three/drei";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Environment, Lightformer, PerformanceMonitor } from "@react-three/drei";
 import {
   Euler,
   MathUtils,
+  PerspectiveCamera,
   Quaternion,
   Vector3,
+  WebGLRenderer,
   type MeshPhysicalMaterial,
+  type WebGLRendererParameters,
 } from "three";
-import { getOpeningPose } from "@/lib/content/cinema";
+import { isTouchDevice } from "./capability";
 import { CarModel } from "./CarModel";
+import { fitFov } from "./fit-fov";
 import { lightInput } from "./light-input";
 import { Plinth } from "./Plinth";
 import { createSampledPose, samplePose } from "./pose";
 import { stageProgress } from "./scroll-progress";
+import { sidewaysView } from "./sideways-view";
 import {
   cloneStageConfig,
+  COMPOSED_ASPECT,
+  getStageProfile,
+  isSideways,
+  livePoses,
   stageConfig,
   subscribeToStageConfig,
   type StageConfig,
 } from "./stage-config";
+import { waitForShaders } from "./wait-for-shaders";
 
 /**
  * Values that are not worth exposing in the tuning panel — the clearcoat layer
@@ -40,12 +51,26 @@ const CLEARCOAT_RANGE = [0.35, 1] as const;
 const CLEARCOAT_ROUGHNESS_RANGE = [0.34, 0.015] as const;
 const ENV_INTENSITY_BARE = 0.9;
 
+/**
+ * Pixel-density ceilings. A phone's 3× screen would ask for nine times the
+ * pixels of a 1× one, for a difference nobody sees on a moving car.
+ */
+const MAX_DPR = 1.75;
+const MAX_DPR_TOUCH = 1.5;
+
 type MaterialRef = RefObject<MeshPhysicalMaterial | null>;
+
+function sameValues(a: object, b: object): boolean {
+  const other = new Map(Object.entries(b));
+  return Object.entries(a).every(([key, value]) => other.get(key) === value);
+}
 
 /**
  * An immutable snapshot of the config for render-time use. The live object is
  * mutated in place, which React cannot see — taking a copy on every change
- * gives components real values with real identities to depend on.
+ * gives components real values with real identities to depend on. Only a group
+ * whose values changed gets a new identity: swapping the phone and desktop
+ * profiles changes the camera, and must not rebuild the car's materials.
  *
  * In production nothing calls `setStageValue`, so this resolves once and never
  * updates again. Per-frame animation still reads the live object directly in
@@ -54,10 +79,54 @@ type MaterialRef = RefObject<MeshPhysicalMaterial | null>;
 function useStageSnapshot(): StageConfig {
   const [snapshot, setSnapshot] = useState(cloneStageConfig);
   useEffect(
-    () => subscribeToStageConfig(() => setSnapshot(cloneStageConfig())),
+    () =>
+      subscribeToStageConfig((group) => {
+        const next = { ...stageConfig[group] };
+        setSnapshot((current) =>
+          sameValues(current[group], next) ? current : { ...current, [group]: next },
+        );
+      }),
     [],
   );
   return snapshot;
+}
+
+/**
+ * Fits the composed picture to the canvas's shape. Runs every frame, because
+ * the tuner and a turned phone both change the answer, but only touches the
+ * camera when it has changed.
+ */
+function frameCamera(
+  camera: PerspectiveCamera,
+  { width, height }: { width: number; height: number },
+) {
+  const composed = stageConfig.camera.fov;
+  const { fov, right, down } = isSideways()
+    ? sidewaysView(composed, width, height)
+    : {
+        fov: fitFov(composed, width / height, COMPOSED_ASPECT[getStageProfile()]),
+        right: 0,
+        down: 0,
+      };
+  const shifted = right !== 0 || down !== 0;
+  const view = camera.view?.enabled ? camera.view : null;
+  const same =
+    camera.fov === fov &&
+    (shifted
+      ? view?.offsetX === -right &&
+        view.offsetY === -down &&
+        view.fullWidth === width &&
+        view.fullHeight === height
+      : view === null);
+  if (same) return;
+
+  camera.fov = fov;
+  // Both of these update the projection matrix.
+  if (shifted) camera.setViewOffset(width, height, -right, -down, width, height);
+  else {
+    camera.clearViewOffset();
+    camera.updateProjectionMatrix();
+  }
 }
 
 /**
@@ -68,7 +137,7 @@ function useStageSnapshot(): StageConfig {
 function StageDirector({ materialRef }: { materialRef: MaterialRef }) {
   const sampled = useMemo(() => createSampledPose(), []);
   const lookAt = useMemo(
-    () => new Vector3(...getOpeningPose().target),
+    () => new Vector3(...livePoses[0].target),
     [],
   );
   // Scratch objects for steering the light — allocated once, then only ever
@@ -124,10 +193,7 @@ function StageDirector({ materialRef }: { materialRef: MaterialRef }) {
     }
 
     const camera = state.camera;
-    if ("fov" in camera && camera.fov !== stageConfig.camera.fov) {
-      camera.fov = stageConfig.camera.fov;
-      camera.updateProjectionMatrix();
-    }
+    if (camera instanceof PerspectiveCamera) frameCamera(camera, state.size);
 
     // The light follows the pointer. Turning the baked environment moves every
     // reflection on the body at once for the cost of one uniform; moving a
@@ -225,61 +291,164 @@ function ShowroomRig({ light }: { light: StageConfig["light"] }) {
 }
 
 /**
- * Rendered only when `useStageCapability` returns "cinematic", and only ever
- * through a dynamic import — this module and its three/drei/gsap dependencies
- * stay out of the main bundle entirely.
+ * Reports a lost WebGL context. Phones drop them under memory pressure or while
+ * the tab is in the background, and the canvas stays blank afterwards: the
+ * environment and the contact shadow are baked once, and the bake is gone.
+ *
+ * An effect rather than `onCreated`, so the listener is gone before the canvas
+ * unmounts — tearing down a canvas loses its context on purpose.
  */
-export default function PaintStage({ active }: { active: boolean }) {
+function ContextWatch({ onLost }: { onLost: () => void }) {
+  const canvas = useThree((state) => state.gl.domElement);
+  useEffect(() => {
+    canvas.addEventListener("webglcontextlost", onLost);
+    return () => canvas.removeEventListener("webglcontextlost", onLost);
+  }, [canvas, onLost]);
+  return null;
+}
+
+/**
+ * Compiles the scene's shaders before the first frame is drawn.
+ *
+ * Left to the first frame, the browser waits for the graphics driver with the
+ * page frozen — a third of a second on a mid-range phone, just as someone may
+ * be reaching for the booking button. Done this way the driver works in the
+ * background. Mounted last, once everything it has to compile is in the scene.
+ */
+function Warmup({ onDone }: { onDone: () => void }) {
+  const gl = useThree((state) => state.gl);
+  const scene = useThree((state) => state.scene);
+  const camera = useThree((state) => state.camera);
+  useEffect(
+    () => waitForShaders(gl, scene, camera, onDone),
+    [gl, scene, camera, onDone],
+  );
+  return null;
+}
+
+/**
+ * Makes the renderer, or reports that the browser refused one.
+ *
+ * Left to itself, Canvas creates it inside a promise nobody is watching: a
+ * refusal (too many contexts open, a blocked GPU) would skip the error boundary
+ * and leave a dead canvas on the page. Remembers what it made, because Canvas
+ * may ask again before it has been handed the first.
+ */
+function createRendererFactory(onRefused: () => void) {
+  let renderer: WebGLRenderer | undefined;
+  return async (defaults: WebGLRendererParameters): Promise<WebGLRenderer> => {
+    try {
+      renderer ??= new WebGLRenderer({
+        ...defaults,
+        antialias: true,
+        alpha: true,
+        powerPreference: "high-performance",
+      });
+      return renderer;
+    } catch {
+      onRefused();
+      // Never settles: there is nothing to render, and the stage is on its way
+      // out.
+      return new Promise<never>(() => {});
+    }
+  };
+}
+
+interface PaintStageProps {
+  active: boolean;
+  /** The car is in the scene and ready to draw, so the stage is worth showing. */
+  onReady: () => void;
+  onContextLost: () => void;
+  /** The browser would not give the stage a WebGL context at all. */
+  onRefused: () => void;
+}
+
+/**
+ * Rendered only when `useStageCapability` returns "cinematic", and only ever
+ * through a dynamic import — this module and its three/drei dependencies stay
+ * out of the main bundle entirely.
+ */
+export default function PaintStage({
+  active,
+  onReady,
+  onContextLost,
+  onRefused,
+}: PaintStageProps) {
   const materialRef = useRef<MeshPhysicalMaterial | null>(null);
-  const opening = getOpeningPose();
   const config = useStageSnapshot();
+  const [touch] = useState(isTouchDevice);
+  const [createRenderer] = useState(() => createRendererFactory(onRefused));
+  const [maxDpr, setMaxDpr] = useState(touch ? MAX_DPR_TOUCH : MAX_DPR);
 
   // Measured from the loaded model rather than assumed, so the plinth stays
   // under the wheels if the car is rescaled or replaced.
   const [groundY, setGroundY] = useState<number | null>(null);
   const handleGroundY = useCallback((y: number) => setGroundY(y), []);
 
+  const [warm, setWarm] = useState(false);
+  const handleWarm = useCallback(() => {
+    setWarm(true);
+    onReady();
+  }, [onReady]);
+
   return (
-    <Canvas
-      // Paused outright when the sequence is off screen — the page continues
-      // for several more sections and there is no reason to keep a GPU busy.
-      frameloop={active ? "always" : "never"}
-      dpr={[1, 1.75]}
-      gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
-      camera={{
-        fov: config.camera.fov,
-        near: 0.1,
-        far: 80,
-        position: [...opening.position] as [number, number, number],
-      }}
-      onCreated={({ gl }) => {
-        gl.toneMappingExposure = opening.exposure;
-      }}
-    >
-      <ShowroomRig light={config.light} />
-      <Suspense fallback={null}>
-        <CarModel
-          paintRef={materialRef}
-          form={config.form}
-          material={config.material}
-          trim={config.trim}
-          onGroundY={handleGroundY}
-          clearcoat={CLEARCOAT_RANGE}
-          clearcoatRoughness={CLEARCOAT_ROUGHNESS_RANGE}
-          envIntensityBare={ENV_INTENSITY_BARE}
-        />
-        {/* Inside Suspense so it mounts with the car — the plinth needs the
-            model's measured ground plane, which does not exist until then. */}
-        {groundY !== null && (
-          <Plinth
-            stage={config.stage}
-            groundY={groundY}
-            carLength={config.form.length}
-            bronzeColor={config.light.bronzeColor}
+    <>
+      {/* The canvas renders with alpha, so this gradient is what the form is
+          read against. Kept in CSS rather than in the scene: free to render,
+          and one place to tune the separation. It follows the car to the right
+          on a sideways phone (sideways-view.ts). */}
+      <div
+        className="stage-backdrop absolute inset-0 sideways:[--stage-backdrop-x:76%]"
+        style={{ "--stage-backdrop-lift": `${config.backdrop.lift}%` } as CSSProperties}
+      />
+      <Canvas
+        // Paused outright when the sequence is off screen — the page continues
+        // for several more sections and there is no reason to keep a GPU busy.
+        // Nor is anything drawn until the shaders are ready (see Warmup).
+        frameloop={active && warm ? "always" : "never"}
+        dpr={[1, maxDpr]}
+        gl={createRenderer}
+        camera={{
+          fov: config.camera.fov,
+          near: 0.1,
+          far: 80,
+          position: [...livePoses[0].position],
+        }}
+        onCreated={({ gl }) => {
+          gl.toneMappingExposure = livePoses[0].exposure;
+        }}
+      >
+        <ContextWatch onLost={onContextLost} />
+        {/* A phone that cannot keep up gets a softer picture, not a slower one. */}
+        {touch && <PerformanceMonitor onDecline={() => setMaxDpr(1)} />}
+        <ShowroomRig light={config.light} />
+        <Suspense fallback={null}>
+          <CarModel
+            paintRef={materialRef}
+            form={config.form}
+            material={config.material}
+            trim={config.trim}
+            onGroundY={handleGroundY}
+            clearcoat={CLEARCOAT_RANGE}
+            clearcoatRoughness={CLEARCOAT_ROUGHNESS_RANGE}
+            envIntensityBare={ENV_INTENSITY_BARE}
           />
-        )}
-      </Suspense>
-      <StageDirector materialRef={materialRef} />
-    </Canvas>
+          {/* Inside Suspense so it mounts with the car — the plinth needs the
+              model's measured ground plane, which does not exist until then. */}
+          {groundY !== null && (
+            <>
+              <Plinth
+                stage={config.stage}
+                groundY={groundY}
+                carLength={config.form.length}
+                bronzeColor={config.light.bronzeColor}
+              />
+              <Warmup onDone={handleWarm} />
+            </>
+          )}
+        </Suspense>
+        <StageDirector materialRef={materialRef} />
+      </Canvas>
+    </>
   );
 }

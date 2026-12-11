@@ -42,6 +42,8 @@ export function settleTarget(
  */
 export interface SettleSource {
   readonly scroll: number;
+  /** Where the page really is. Lenis's own `scroll` can lag behind it. */
+  readonly actualScroll: number;
   readonly direction: number;
   /**
    * "smooth" while Lenis animates a wheel scroll (or a `scrollTo`), "native"
@@ -100,6 +102,10 @@ export function createSettle(source: SettleSource, options: SettleOptions) {
   const decide = () => {
     const travel = direction;
     cancel();
+    // Lenis ignores one native scroll event after each of its animations, so a
+    // keyboard, scrollbar or "find in page" jump landing just then reaches the
+    // page but not Lenis. The reader has moved on; leave them where they went.
+    if (Math.abs(source.actualScroll - source.scroll) > 1) return;
     const target = settleTarget(source.scroll, travel, options.acts(), options.reach());
     if (target === null) return;
     gliding = true;

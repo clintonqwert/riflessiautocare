@@ -61,9 +61,10 @@ immutable cache — without it the asset was revalidated on every visit, which
 was most of why the stage felt slow.
 
 The asset is only fetched by visitors who pass the capability gate in
-`capability.ts` — desktop, fine pointer, no reduced-motion preference, 4+ cores,
-WebGL available — and only after the dynamic import resolves. Everyone else
-gets the CSS fallback and downloads none of it.
+`capability.ts` — no reduced-motion preference or data saver, 4+ cores, WebGL
+available — and only after the dynamic import
+resolves. On touch devices that import also waits for the page to load and go
+idle. Everyone else gets the CSS fallback and downloads none of it.
 
 ## How it is wired in
 
@@ -72,7 +73,12 @@ bounds**, so the asset's native units never matter. Dropping in a different car
 needs no measurement — only that its body materials are named so the paint swap
 finds them.
 
-Meshes whose material name matches `/^Paint/i` get replaced with a single
+Each mount works on **its own copy** of the model (`prepareCar` in
+`car-parts.ts`). The loader caches one scene and hands it to everybody, and parts
+are recognised by their original material names, so re-materialling the cached
+scene would leave the next mount unable to find the paint or the tyres.
+
+Meshes whose material name matches the `paint` pattern in `car-parts.ts` get replaced with a single
 shared `MeshPhysicalMaterial`, which `StageDirector` animates from bare
 corrected paint to a cured coating across the scroll.
 
@@ -104,8 +110,8 @@ anyone with a warm cache, like the swap had silently failed.
 
 It drops hidden geometry, strips textures, compresses with meshopt, and
 reports whether it found paint materials —
-if it did not, the stage cannot recolour the car and `PAINT_MATERIAL` in
-`CarModel.tsx` needs adjusting to the new asset's naming. Verified against the
+if it did not, the stage cannot recolour the car and the `paint` pattern in
+`car-parts.ts` needs adjusting to the new asset's naming. Verified against the
 current asset: it reproduces the shipped 1.14 MB file exactly.
 
 Then:

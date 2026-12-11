@@ -26,7 +26,7 @@
  * unfinished long before it makes a useful dent in the file size.
  *
  * After running, check the report: if paint materials are not detected the
- * stage cannot recolour the car, and `PAINT_MATERIAL` in `CarModel.tsx` needs
+ * stage cannot recolour the car, and the `paint` pattern in `car-parts.ts` needs
  * adjusting to match the new asset's naming.
  */
 
@@ -87,7 +87,7 @@ const DROP_MATERIALS =
 const DECIMATE_MATERIALS = /^(pneu|tire|tyre|tread)/i;
 const DECIMATE_RATIO = 0.12;
 
-/** The stage recolours anything matching this — see CarModel.tsx. */
+/** The stage recolours anything matching this — see car-parts.ts. */
 const PAINT = /^Paint|body.*colou?r|carpaint|Carbon_R/i;
 
 await MeshoptEncoder.ready;
@@ -220,6 +220,6 @@ if (paint.length) {
   console.log("  WARNING: no paint materials matched /^Paint|body.*paint|carpaint/i.");
   console.log("  The stage will not be able to recolour this car. Materials present:");
   console.log(`    ${materials.join(", ")}`);
-  console.log("  Adjust PAINT_MATERIAL in src/components/cinema/CarModel.tsx to match.");
+  console.log('  Adjust the `paint` pattern in src/components/cinema/car-parts.ts to match.');
 }
 console.log("\n  Remember: update the footer credit and docs/maintenance/STAGE-MODEL.md.\n");
