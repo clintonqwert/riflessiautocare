@@ -103,7 +103,7 @@ export function ShowcaseCarousel({
           className="mt-12 snap-x snap-mandatory overflow-x-auto pb-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent [scrollbar-width:thin]"
         >
           <ul className="flex gap-5">
-            {items.map((item, i) => (
+            {items.map((item) => (
               <li
                 key={item.src}
                 className="w-[78vw] shrink-0 snap-start sm:w-[52vw] md:w-[38%] lg:w-[30%]"
@@ -115,7 +115,6 @@ export function ShowcaseCarousel({
                       alt={item.alt}
                       fill
                       sizes="(min-width: 1024px) 30vw, (min-width: 768px) 38vw, 78vw"
-                      loading={i < 2 ? "eager" : "lazy"}
                       className="object-cover"
                     />
                   </div>
