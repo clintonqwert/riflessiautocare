@@ -157,6 +157,34 @@
     );
 }
 
+/* Homepage intro (IntroCurtain). Hidden unless the inline script chose to show
+   it before the first paint, so no-JS visitors and crawlers never see it. Until
+   React takes over (data-live) a fail-safe lifts it at 4.5 s on its own: a
+   page whose scripts never run must not stay covered. */
+.intro-curtain {
+  display: none;
+}
+.intro-curtain[data-show] {
+  display: flex;
+  transition: opacity 700ms ease, visibility 0s linear 700ms;
+}
+.intro-curtain[data-show]:not([data-live]) {
+  animation: introFailsafe 700ms ease 4.5s forwards;
+}
+.intro-curtain[data-show][data-closing] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@keyframes introFailsafe {
+  to {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
 @keyframes fadeUp {
   from {
     opacity: 0;

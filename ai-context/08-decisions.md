@@ -1,5 +1,25 @@
 # Riflessi decision log
 
+## 2026-12-10 — A capped intro covers the homepage while the car loads
+
+**Decision:** A fresh landing on the homepage opens on a full-screen intro (`IntroCurtain`), held until the car is ready, so the page is revealed with the car already on stage. The owner chose a capped intro over one that waits for the car however long it takes, and over a loader inside the car's window that would leave the copy showing.
+
+- It is shown only where the stage will run, decided before the first paint by an inline script that applies the stage's own checks, apart from WebGL (`intro.ts`, tested against `decideCapability`'s thresholds). It is not shown again in the same visit, nor on a reload, the back button, or a link to a section.
+- It stays up at least 1.5 s, so its line can be read, and never more than 4 s from landing. "Skip intro" and Escape lift it. If the car is not ready by the cap, the page shows as before and the car fades in when it arrives.
+- The markup is server-rendered with `hidden` and is only shown by that script. If the page's JavaScript never runs, CSS lifts it at 4.5 s.
+- While it is up, touch devices start the 3D download at once. This is an exception to the rule below that the download waits for page load and idle.
+
+**Reason:**
+
+- The light play is the page's main idea, and the intro says so before anything else. Revealing a page whose car arrives seconds later undersells it.
+- A cap keeps a slow connection from standing between a visitor and the booking button. Showing it only on fresh landings keeps it out of the way of returning readers and of `useKeepPlace`.
+
+**Consequence:**
+
+- On capable devices the copy and the booking button are covered for 1.5–4 s on the first homepage visit of a session. The "never block" rule is relaxed for this one, capped moment, and nowhere else.
+- Lighthouse mobile is unchanged against #27 on the same machine: median of 5, both 93, simulated LCP 3.1 s, CLS 0, blocking time 100 ms against 110 ms. The hero paints under the intro at once (observed LCP about 70 ms in both). The 99 / 0.9 s recorded for #27 came from a different Lighthouse setup.
+- The intro's copy ("The light is yours to move.") is the owner's to change. It makes no claim about the business.
+
 ## 2026-12-10 — Phones and tablets get the homepage stage
 
 **Decision:** Touch devices get the interactive car. This reverses the gate that kept the stage to wide screens with a mouse.

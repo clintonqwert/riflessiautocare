@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import type { CinemaAct } from "@/lib/content/cinema";
 import { cn } from "@/lib/utils";
 import { useStageCapability, useStageLoadTiming } from "./capability";
+import { IntroCurtain, type StagePhase } from "./IntroCurtain";
 import { usePointerLight } from "./light-input";
 import { ACT_ATTRIBUTE, useScrollStory } from "./useScrollStory";
 import { useKeepPlace } from "./useKeepPlace";
@@ -50,17 +51,24 @@ interface CinematicSequenceProps {
 function StageLayer({
   active,
   onCoveredChange,
+  onPhase,
   onFailed,
 }: {
   active: boolean;
   /** Whether the scene now hides the fallback completely. */
   onCoveredChange: (covered: boolean) => void;
+  /** How far the car has got, for the intro curtain. */
+  onPhase: (phase: StagePhase) => void;
   onFailed: () => void;
 }) {
   const [carReady, setCarReady] = useState(false);
   const [rebuilds, setRebuilds] = useState(0);
 
-  const handleReady = useCallback(() => setCarReady(true), []);
+  const handleReady = useCallback(() => {
+    setCarReady(true);
+    onPhase("ready");
+  }, [onPhase]);
+  const handleCompiling = useCallback(() => onPhase("compiling"), [onPhase]);
   const handleContextLost = useCallback(() => {
     onCoveredChange(false);
     setCarReady(false);
@@ -89,6 +97,7 @@ function StageLayer({
           key={rebuilds}
           active={active}
           onReady={handleReady}
+          onCompiling={handleCompiling}
           onContextLost={handleContextLost}
           onRefused={onFailed}
         />
@@ -211,17 +220,22 @@ export function CinematicSequence({ acts, slots, actions }: CinematicSequencePro
   const [previewing, setPreviewing] = useState(false);
   const [covered, setCovered] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [intro, setIntro] = useState(false);
+  const [phase, setPhase] = useState<StagePhase>("loading");
 
-  // The layout follows the capability straight away; the download may wait.
+  // The layout follows the capability straight away; the download may wait,
+  // unless the intro curtain is up and waiting for it.
   const cinematic = capability === "cinematic";
-  const loading = useStageLoadTiming(cinematic);
+  const loading = useStageLoadTiming(cinematic, intro);
   const staged = loading && !failed;
+  const settled = phase === "ready" || failed || capability === "static";
 
   const handleVisibility = useCallback(
     (visible: boolean) => setStageVisible(visible),
     [],
   );
   const handleFailed = useCallback(() => setFailed(true), []);
+  const handleIntro = useCallback(() => setIntro(true), []);
 
   useKeepPlace(containerRef, capability);
   useScrollStory(containerRef, staged, handleVisibility);
@@ -229,6 +243,7 @@ export function CinematicSequence({ acts, slots, actions }: CinematicSequencePro
 
   return (
     <div ref={containerRef} className="relative bg-surface">
+      <IntroCurtain phase={phase} settled={settled} onShow={handleIntro} />
       {/* lvh, not svh: a phone's toolbar slides away on scroll, and a stage
           sized to the smaller viewport would stop short of the screen's edge. */}
       <div
@@ -242,6 +257,7 @@ export function CinematicSequence({ acts, slots, actions }: CinematicSequencePro
           <StageLayer
             active={stageVisible && !previewing}
             onCoveredChange={setCovered}
+            onPhase={setPhase}
             onFailed={handleFailed}
           />
         )}

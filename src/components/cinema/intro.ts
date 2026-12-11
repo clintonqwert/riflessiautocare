@@ -1,0 +1,82 @@
+import {
+  decideCapability,
+  MIN_CPU_CORES,
+  MIN_DEVICE_MEMORY_GB,
+  REDUCED_MOTION_QUERY,
+  type StageSignals,
+} from "./capability";
+
+/** The intro curtain's element id; the inline script finds it by this. */
+export const INTRO_ID = "stage-intro";
+
+/** Set once the intro has been seen, so it plays once per visit. */
+export const INTRO_SEEN_KEY = "riflessi:intro-seen";
+
+/**
+ * The longest the intro may cover the page, counted from the moment the visitor
+ * landed rather than from hydration, ms. Past this the page is revealed and the
+ * car fades in whenever it is ready, as it does without the intro.
+ */
+export const INTRO_MAX_MS = 4000;
+
+/**
+ * The shortest it stays up, from landing, ms. On a fast device the car is ready
+ * in well under a second, and a curtain that blinks away before its line can be
+ * read is worse than none.
+ */
+export const INTRO_MIN_MS = 1500;
+
+/** Everything the intro decision reads, from the browser, before first paint. */
+export interface IntroSignals extends Omit<StageSignals, "webGl"> {
+  /** The intro has already played in this tab. */
+  seen: boolean;
+  /** The visitor came for a section (`/#services`), not the top. */
+  hash: boolean;
+  /** `PerformanceNavigationTiming.type`, when the browser reports it. */
+  navigationType: string | undefined;
+}
+
+/**
+ * Whether a fresh landing gets the intro: the device passes every check the
+ * stage itself makes except WebGL (too costly to probe before first paint),
+ * and the visitor has arrived at the top of the page for the first time.
+ *
+ * A reload or the back button is left alone, so the browser and `useKeepPlace`
+ * can put the reader back where they were without a curtain in the way.
+ */
+export function introAllowed(signals: IntroSignals): boolean {
+  if (signals.seen || signals.hash) return false;
+  if (signals.navigationType === "reload" || signals.navigationType === "back_forward") {
+    return false;
+  }
+  return decideCapability({ ...signals, webGl: () => true }) === "cinematic";
+}
+
+/**
+ * `introAllowed`, as a script small enough to inline after the curtain's
+ * markup. It runs while the HTML is still being parsed, so the curtain is
+ * either there on the first paint or never there at all, and the hero never
+ * flashes before it. Built from the same thresholds as `decideCapability`;
+ * intro.test.ts checks the two agree.
+ *
+ * The curtain is rendered with the `hidden` attribute, so reader modes and
+ * text browsers, which ignore CSS, never show it either. The script removes it.
+ *
+ * Any failure (storage blocked in a private window, an old browser) leaves the
+ * curtain hidden: the page without the intro is the safe answer.
+ */
+export function buildIntroScript(): string {
+  return `(function(){try{
+var el=document.getElementById(${JSON.stringify(INTRO_ID)});if(!el)return;
+var n=navigator,c=n.connection;
+if(matchMedia(${JSON.stringify(REDUCED_MOTION_QUERY)}).matches)return;
+if(c&&c.saveData)return;
+if(n.deviceMemory!==undefined&&n.deviceMemory<${MIN_DEVICE_MEMORY_GB})return;
+if(n.hardwareConcurrency!==undefined&&n.hardwareConcurrency<${MIN_CPU_CORES})return;
+if(location.hash)return;
+var e=performance.getEntriesByType&&performance.getEntriesByType("navigation")[0];
+if(e&&(e.type==="reload"||e.type==="back_forward"))return;
+if(sessionStorage.getItem(${JSON.stringify(INTRO_SEEN_KEY)}))return;
+el.removeAttribute("hidden");el.setAttribute("data-show","");
+}catch(_){}})()`;
+}
