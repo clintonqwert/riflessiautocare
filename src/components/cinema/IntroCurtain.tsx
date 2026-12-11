@@ -20,7 +20,7 @@ export type StagePhase = "loading" | "compiling" | "ready";
 
 const STEPS: { phase: StagePhase; label: string }[] = [
   { phase: "loading", label: "Bringing the car in" },
-  { phase: "compiling", label: "Warming the paint" },
+  { phase: "compiling", label: "Setting the light" },
   { phase: "ready", label: "Ready" },
 ];
 
@@ -223,7 +223,7 @@ export function IntroCurtain({ phase, settled, onShow, onUpChange }: IntroCurtai
         data-closing={lifted ? "" : undefined}
         role="dialog"
         aria-modal="true"
-        aria-label="Loading the showroom"
+        aria-label="Loading the 3D car"
         className="intro-curtain fixed inset-0 z-[70] flex-col overflow-y-auto overscroll-contain bg-surface"
       >
         {/* The stage's own surface, so the reveal changes nothing but the car
@@ -248,7 +248,7 @@ export function IntroCurtain({ phase, settled, onShow, onUpChange }: IntroCurtai
 
           <div className="my-auto max-w-2xl py-10 sideways:py-3">
             <p className="text-[13px] font-semibold uppercase tracking-[0.16em] text-accent sideways:text-[11px]">
-              While the showroom lights come up
+              La Luce
             </p>
             <p className="mt-5 font-serif text-display-sm font-medium tracking-tight text-fg text-balance md:text-display sideways:mt-2 sideways:text-[1.75rem] sideways:leading-[1.1]">
               The light is yours to move.
@@ -256,10 +256,10 @@ export function IntroCurtain({ phase, settled, onShow, onUpChange }: IntroCurtai
             <div aria-hidden className="riflesso-line mt-7 w-24 sideways:mt-2.5" />
             <p className="mt-6 max-w-lg text-lg leading-relaxed text-muted md:text-xl sideways:mt-2.5 sideways:text-sm sideways:leading-normal">
               <span className="pointer-coarse:hidden">
-                Move your cursor across the car and every reflection follows it.
+                Move your cursor. The light follows — here, and across the car&apos;s paint.
               </span>
               <span className="hidden pointer-coarse:inline">
-                Drag a finger across the car and every reflection follows it.
+                Drag a finger. The light follows — here, and across the car&apos;s paint.
               </span>
             </p>
           </div>
