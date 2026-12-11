@@ -21,8 +21,8 @@ export interface LegalSection {
 }
 
 /** Keep both in sync — ISO drives <time dateTime>, display drives the text. */
-export const LEGAL_LAST_UPDATED_ISO = "2026-09-28";
-export const LEGAL_LAST_UPDATED_DISPLAY = "September 28, 2026";
+export const LEGAL_LAST_UPDATED_ISO = "2026-12-11";
+export const LEGAL_LAST_UPDATED_DISPLAY = "December 11, 2026";
 
 const privacySections: LegalSection[] = [
   {
@@ -56,6 +56,7 @@ const privacySections: LegalSection[] = [
     heading: "Where it goes",
     paragraphs: [
       "Both forms send your details over an encrypted connection to Formspree (Formspree, Inc.), a form-handling service that emails each submission to the inbox used to manage appointments and questions. Formspree also keeps a copy of each submission for as long as the business's Formspree account is active. It runs on infrastructure in the United States, so your details are stored and processed outside Canada. Formspree's own privacy policy is at formspree.io/legal/privacy-policy.",
+      "If Formspree can't take a submission, your details are sent to a private Slack channel instead, so that the business can still reply to you. Slack is a messaging service, and it may store your details outside Canada. Slack's own privacy policy is at slack.com/privacy-policy.",
       "This site is hosted on Vercel, which processes requests and stores operational logs on our behalf. Your details may appear in those logs as part of normal operation. Each notification email also passes through the email forwarding and mailbox services the business uses to receive it.",
       "These service providers handle your details on the business's behalf, and some rely on providers of their own, as their privacy policies explain. Beyond them, the business does not share your details with anyone.",
     ],
@@ -71,7 +72,7 @@ const privacySections: LegalSection[] = [
     heading: "How long it is kept",
     paragraphs: [
       "Booking requests and questions are kept for as long as needed to answer them, serve the appointment, and hold a basic record of work performed on your vehicle. Requests that never turn into a booking are cleared out once they are clearly stale.",
-      "The copy Formspree keeps is held on Formspree's terms: for as long as the business's Formspree account is active.",
+      "The copy Formspree keeps is held on Formspree's terms: for as long as the business's Formspree account is active. Details sent to Slack stay there until the business deletes them or Slack's own limits remove them.",
       // TODO(owner): set a concrete retention period (e.g. 24 months) and state it here.
       // TODO(owner): if submissions can be deleted in the Formspree dashboard,
       // commit to clearing that copy too and say so here instead.
@@ -94,6 +95,7 @@ const privacySections: LegalSection[] = [
     heading: "Changes",
     paragraphs: [
       "If this policy changes, the revised version is posted here with a new date at the top. Material changes to how the information you send is handled will be described rather than quietly edited in.",
+      "December 11, 2026: if a submission can't be delivered, its details now go to a private Slack channel (see “Where it goes”).",
       "September 28, 2026: a contact form was added, and both forms now deliver through Formspree (see “Where it goes”).",
     ],
   },

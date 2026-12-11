@@ -103,7 +103,7 @@ npm run optimise-assets  # prepare owner photography for the web
 npm run brand-icons      # rebuild the favicon set from the traced mark
 ```
 
-Without `BOOKING_WEBHOOK_URL` and `CONTACT_WEBHOOK_URL`, local dev and Vercel previews log each lead to the server console and show the success state, so testing never emails the owner. Only the live site fails loud when a webhook is missing.
+Without `BOOKING_WEBHOOK_URL` and `CONTACT_WEBHOOK_URL`, local dev and Vercel previews log each lead to the server console and show the success state, so testing never emails the owner. Only the live site fails loud when a webhook is missing. A lead that fails to deliver is also posted in full to a private Slack channel when `SLACK_ALERT_WEBHOOK_URL` is set.
 
 In development, a panel bottom-right lets you tune the 3D stage live. [`STAGE-TUNING.md`](docs/maintenance/STAGE-TUNING.md) explains it.
 
@@ -130,7 +130,7 @@ From the [1.0.0 release notes](ai-context/11-release-notes.md) and the [roadmap]
 
 - The legal pages are plain-language drafts awaiting a lawyer's review, with `TODO(owner)` gaps.
 - Imagery isn't settled. `/about` still shows stock frames of another bay, and the owner hasn't ruled on the showcase photos. Until then, nothing on the site should be read as proof of this bay's work.
-- No failed-booking alert yet. Today a failed lead reaches someone only if the visitor sends the pre-filled email. Driftpilot's Slack alert is the model.
+- No error monitoring beyond the Slack alert for leads that fail to deliver.
 - No Lighthouse CI budget and no Content-Security-Policy yet.
 - The `crm.ts` tests don't yet cover 5xx retry, backoff, or the request timeout.
 - `/locations/[slug]` pages for New Westminster, Burnaby, Coquitlam, Surrey, and Vancouver are next on the growth list. The off-site plan (Google Business Profile, backlinks) is in [`docs/seo/LOCAL-SEO.md`](docs/seo/LOCAL-SEO.md).

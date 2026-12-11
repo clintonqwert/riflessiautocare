@@ -1,5 +1,13 @@
 # Riflessi decision log
 
+## 2026-12-11 — A lead that fails to deliver goes to Slack
+
+**Decision:** When Formspree refuses or can't be reached, or a webhook variable is missing on the live site, the whole lead is posted to the owner's private Slack channel (`src/lib/alert.ts`, the same module as Driftpilot's). It is sent once, after the response, and never changes what the visitor sees.
+
+**Reason:** A failed lead used to reach nobody unless the visitor sent the pre-filled email. Vercel's runtime log keeps it only briefly.
+
+**Consequence:** Slack is now one of the services that can hold customer details, so the privacy policy names it. The alert needs `SLACK_ALERT_WEBHOOK_URL` in production.
+
 ## 2026-12-10 — A capped intro covers the homepage while the car loads
 
 **Decision:** A fresh landing on the homepage opens on a full-screen intro (`IntroCurtain`), held until the car is ready, so the page is revealed with the car already on stage. The owner chose a capped intro over one that waits for the car however long it takes, and over a loader inside the car's window that would leave the copy showing.

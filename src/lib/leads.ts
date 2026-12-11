@@ -1,6 +1,8 @@
 import "server-only";
 
+import { after } from "next/server";
 import type { ZodError } from "zod";
+import { escapeSlackText, sendAlert } from "@/lib/alert";
 import { sendToCrm } from "@/lib/crm";
 import { CONTACT_EMAIL } from "@/lib/content/site";
 import type { BookingFields, ContactFields } from "@/lib/form-schemas";
@@ -105,9 +107,63 @@ function isLiveSite(): boolean {
 }
 
 /**
- * Hands the lead to its webhook. Returns false only when the lead is
- * genuinely unaccounted for — the caller then tells the visitor rather than
- * showing a confirmation for something that never arrived.
+ * The longest value an alert shows. Slack cuts a message at 40,000 characters,
+ * so one huge field could push the visitor's email address off the end.
+ */
+const MAX_ALERT_VALUE = 3000;
+
+/**
+ * The lead as it appears inside the alert's code block. Backticks become
+ * apostrophes, so nothing a visitor typed can close the block early.
+ */
+function alertDetails(payload: Record<string, unknown>): string {
+  const json = JSON.stringify(
+    payload,
+    (_key, value: unknown) =>
+      typeof value === "string" && value.length > MAX_ALERT_VALUE
+        ? `${value.slice(0, MAX_ALERT_VALUE)}… (cut, full text in the server log)`
+        : value,
+    2,
+  );
+  return escapeSlackText(json.replace(/`/g, "'"));
+}
+
+/**
+ * Records a lead that didn't arrive in two places: the server log, which
+ * Vercel keeps only briefly, and a Slack alert carrying the whole lead, which
+ * is the record to follow up from.
+ *
+ * The alert runs after the response, so the visitor sees the error and the
+ * email link without waiting on Slack.
+ */
+function reportUndelivered(
+  kind: Lead["kind"],
+  reason: string,
+  payload: Record<string, unknown>,
+): false {
+  console.error(`[${kind}] lead NOT delivered (${reason}); lead:`, JSON.stringify(payload));
+
+  const environment = process.env.VERCEL_ENV || process.env.NODE_ENV;
+  const text = [
+    `:rotating_light: *${kind === "booking" ? "Booking request" : "Question"} NOT delivered* · ${environment}`,
+    `Reason: ${reason}.`,
+    `The visitor saw an error and a link to email ${CONTACT_EMAIL}. Follow up from the details below.`,
+    "```",
+    alertDetails(payload),
+    "```",
+  ].join("\n");
+  after(() => sendAlert(text));
+
+  return false;
+}
+
+/**
+ * Hands the lead to its webhook. Returns false only when the lead never
+ * reached the inbox — the caller then tells the visitor rather than showing a
+ * confirmation for something that never arrived.
+ *
+ * Call it from a Server Action: a failure schedules its alert with after(),
+ * which needs a request.
  */
 export async function deliverLead(
   lead: Lead,
@@ -120,20 +176,13 @@ export async function deliverLead(
 
   if (webhookUrl) {
     if (await sendToCrm(webhookUrl, payload)) return true;
-    console.error(
-      `[${kind}] webhook delivery failed after retries; lead:`,
-      JSON.stringify(payload),
-    );
-    return false;
+    // The [crm] log lines just above hold the status and attempt count.
+    return reportUndelivered(kind, "Formspree did not accept it", payload);
   }
 
   if (isLiveSite()) {
     // Misconfigured production: every lead would vanish into the logs.
-    console.error(
-      `[${kind}] ${envVar} is not set — lead NOT delivered, visitor sent to ${CONTACT_EMAIL}; lead:`,
-      JSON.stringify(payload),
-    );
-    return false;
+    return reportUndelivered(kind, `${envVar} is not set`, payload);
   }
 
   // Local dev and Vercel previews without a webhook: keep the lead readable
