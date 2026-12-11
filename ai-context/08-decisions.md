@@ -2,9 +2,9 @@
 
 ## 2026-12-11 — Payment, cancellation, and how long details are kept
 
-**Decision:** Half the agreed price is due at drop-off and the rest at pickup, with nothing charged at booking. Cancelling or moving an appointment takes 24 hours' notice, with no fee. Requests that don't lead to work are deleted within 12 months, and records of work done are kept for six years after the end of the tax year. No phone number is published.
+**Decision:** Half the agreed price is due at drop-off and the rest at pickup, with nothing charged at booking. Cancelling or moving an appointment takes 24 hours' notice, with no fee before drop-off. Requests that don't lead to work are kept for at least a year and deleted within 18 months, and records of work done are kept for six years after the end of the tax year. No phone number is published.
 
-**Reason:** The owner set the 50% and the phone answer, and asked for the cancellation terms to follow other detailers in the area. Of the few that publish terms, those taking no deposit at booking mostly ask for 24 hours; some add a fee of about $50. Without a deposit or a card on file, a fee would be hard to collect. Six years is the Canada Revenue Agency's general rule. Twelve months is a cautious limit: BC's privacy law requires at least one year when information is used to make a decision about someone.
+**Reason:** The owner set the 50% and the phone answer, and asked for the cancellation terms to follow other detailers in the area. Of the few that publish terms, those taking no deposit at booking mostly ask for 24 hours; some add a fee of about $50. Without a deposit or a card on file, a fee would be hard to collect. Six years is the Canada Revenue Agency's general rule. BC's privacy law requires at least one year when information is used to make a decision about someone, so requests are kept that long, with six months to clear them out. The liability limit now names the agreed price instead of the amount paid, because only half is paid while the work is being done.
 
 **Consequence:** The owner has to delete old requests from the inbox to keep the privacy policy true. If no-shows become a problem, the next step is a deposit at booking with a 48-hour window, which is what local shops that take deposits use.
 

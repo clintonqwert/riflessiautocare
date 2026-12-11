@@ -71,7 +71,7 @@ const privacySections: LegalSection[] = [
   {
     heading: "How long it is kept",
     paragraphs: [
-      "Questions, and booking requests that don't lead to work on your vehicle, are deleted from the business's inbox within 12 months.",
+      "Questions, and booking requests that don't lead to work on your vehicle, are kept for at least one year and deleted from the business's inbox within 18 months.",
       "If work is done, the booking and payment records for it are kept for six years after the end of that tax year, which is how long Canadian tax rules generally require business records to be kept.",
       "The copy Formspree keeps is held on Formspree's terms: for as long as the business's Formspree account is active. Details sent to Slack stay there until the business deletes them or Slack's own limits remove them.",
       // TODO(owner): Formspree says submissions are stored until deleted, and
@@ -154,15 +154,15 @@ const termsSections: LegalSection[] = [
   {
     heading: "Cancelling or rescheduling",
     paragraphs: [
-      `Plans change. To cancel or move your appointment, email ${CONTACT_EMAIL} at least 24 hours before your drop-off time. Only one vehicle is booked at a time, so a late cancellation leaves the bay empty for the day.`,
-      "There is no cancellation fee.",
+      `Plans change. To cancel or move your appointment, email ${CONTACT_EMAIL} at least 24 hours before you are due to drop the vehicle off. Only one vehicle is booked at a time, so a late cancellation leaves the bay empty for the day.`,
+      "There is no fee for cancelling before drop-off.",
     ],
   },
   {
     heading: "Liability",
     paragraphs: [
       "Work is carried out with reasonable care and skill, using methods appropriate to the vehicle's condition.",
-      "Nothing in these terms limits liability for anything that cannot lawfully be limited. Otherwise, liability is limited to the amount paid for the service in question, and does not extend to indirect losses such as lost time or loss of use.",
+      "Nothing in these terms limits liability for anything that cannot lawfully be limited. Otherwise, liability is limited to the agreed price of the service in question, and does not extend to indirect losses such as lost time or loss of use.",
       // TODO(owner): confirm insurance coverage and state it plainly here.
       // Do not publish a coverage claim until it is verified.
     ],
