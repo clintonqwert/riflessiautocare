@@ -4,7 +4,7 @@ Each release is tagged `vX.Y.Z` on `main` and published as a GitHub release. Mil
 
 ## Unreleased
 
-### 2026-12-10 — An intro while the homepage car loads
+### 2026-12-10 — An intro while the homepage car loads (#28)
 
 - A first visit to the homepage opens on a short intro that tells visitors they can move the light, then lifts with the car already on stage. It stays at least 1.5 s so its line can be read, and never more than 4 s from landing. "Skip intro" and Escape lift it at once.
 - It plays once per visit, and only on devices that get the car. A reload, the back button and links to a section (`/#services`) go straight to the page. Reduced-motion, data-saver, low-powered and no-JavaScript visitors never see it.
