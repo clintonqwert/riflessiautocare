@@ -6,6 +6,7 @@ import type { CinemaAct } from "@/lib/content/cinema";
 import { cn } from "@/lib/utils";
 import { useStageCapability, useStageLoadTiming } from "./capability";
 import { IntroCurtain, type StagePhase } from "./IntroCurtain";
+import { LightHint } from "./LightHint";
 import { usePointerLight } from "./light-input";
 import { ACT_ATTRIBUTE, useScrollStory } from "./useScrollStory";
 import { useKeepPlace } from "./useKeepPlace";
@@ -283,6 +284,12 @@ export function CinematicSequence({ acts, slots, actions }: CinematicSequencePro
           data-car-room={capability !== "static" ? "" : undefined}
           className={STAGE_SCRIM}
         />
+
+        {/* After the intro, its instruction waits beside the car, above the
+            scrim so nothing dims it. */}
+        {intro && (
+          <LightHint show={!introUp && phase === "ready" && staged && stageVisible} />
+        )}
       </div>
 
       {StageTuner && staged && !introUp && <StageTuner onPreviewChange={setPreviewing} />}

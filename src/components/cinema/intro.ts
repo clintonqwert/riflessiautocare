@@ -31,9 +31,12 @@ export const INTRO_MAX_MS = 4000;
 /**
  * The shortest it stays up, from landing, ms. On a fast device the car is ready
  * in well under a second, and a curtain that blinks away before its line can be
- * read is worse than none.
+ * read is worse than none. 2.5 s covers the eyebrow and the headline at an
+ * average reading speed (238 words a minute), plus a first try of the light.
+ * The hint, which needs about 3 s more, is repeated by the car once it lifts
+ * (LightHint), so nobody has to be held long enough to read it here.
  */
-export const INTRO_MIN_MS = 1500;
+export const INTRO_MIN_MS = 2500;
 
 /** Everything the intro decision reads, from the browser, before first paint. */
 export interface IntroSignals extends Omit<StageSignals, "webGl"> {
