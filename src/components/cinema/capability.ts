@@ -10,6 +10,13 @@ import { detectStageProfile, PHONE_QUERY } from "./stage-profile";
  */
 export type StageCapability = "cinematic" | "static";
 
+/**
+ * How far the stage has got: the car downloading, its shaders compiling, ready
+ * to draw. Real steps, reported by PaintStage, not a guessed percentage. A
+ * rebuild after a lost WebGL context goes through them again.
+ */
+export type StagePhase = "loading" | "compiling" | "ready";
+
 export const MIN_CPU_CORES = 4;
 export const MIN_DEVICE_MEMORY_GB = 4;
 

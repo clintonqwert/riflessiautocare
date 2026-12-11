@@ -29,8 +29,10 @@ type Stage = "waiting" | "shown" | "leaving" | "gone";
 export function LightHint({ show }: { show: boolean }) {
   const [stage, setStage] = useState<Stage>("waiting");
 
-  // A one-way latch: "waiting" becomes "shown" the first time `show` is true.
-  const current = show && stage === "waiting" ? "shown" : stage;
+  // A one-way latch, set during render: "waiting" becomes "shown" the first
+  // time `show` is true, and stays so if `show` drops again afterwards.
+  if (show && stage === "waiting") setStage("shown");
+  const current = stage;
 
   useEffect(() => {
     if (current !== "shown") return;

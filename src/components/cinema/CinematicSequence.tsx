@@ -4,8 +4,8 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { CinemaAct } from "@/lib/content/cinema";
 import { cn } from "@/lib/utils";
-import { useStageCapability, useStageLoadTiming } from "./capability";
-import { IntroCurtain, type StagePhase } from "./IntroCurtain";
+import { useStageCapability, useStageLoadTiming, type StagePhase } from "./capability";
+import { IntroCurtain } from "./IntroCurtain";
 import { LightHint } from "./LightHint";
 import { usePointerLight } from "./light-input";
 import { ACT_ATTRIBUTE, useScrollStory } from "./useScrollStory";
@@ -230,7 +230,8 @@ export function CinematicSequence({ acts, slots, actions }: CinematicSequencePro
   const cinematic = capability === "cinematic";
   const loading = useStageLoadTiming(cinematic, intro);
   const staged = loading && !failed;
-  const settled = phase === "ready" || failed || capability === "static";
+  // Lifts the intro at once: there is no car to wait for.
+  const noCar = failed || capability === "static";
 
   const handleVisibility = useCallback(
     (visible: boolean) => setStageVisible(visible),
@@ -238,8 +239,8 @@ export function CinematicSequence({ acts, slots, actions }: CinematicSequencePro
   );
   const handleFailed = useCallback(() => setFailed(true), []);
   const handleIntro = useCallback(() => setIntro(true), []);
-  // Development only: the tuner waits until the intro has lifted, so it does
-  // not cover the intro being tested.
+  // Whether the intro is covering the page. The hint beside the car waits for
+  // it to lift, and so does the development tuner, which would cover it.
   const [introUp, setIntroUp] = useState(false);
   const handleIntroUp = useCallback((up: boolean) => setIntroUp(up), []);
 
@@ -251,7 +252,7 @@ export function CinematicSequence({ acts, slots, actions }: CinematicSequencePro
     <div ref={containerRef} className="relative bg-surface">
       <IntroCurtain
         phase={phase}
-        settled={settled}
+        noCar={noCar}
         onShow={handleIntro}
         onUpChange={handleIntroUp}
       />

@@ -38,6 +38,51 @@ export const INTRO_MAX_MS = 4000;
  */
 export const INTRO_MIN_MS = 2500;
 
+/**
+ * When the CSS fail-safe lifts a curtain whose page never hydrated, ms after
+ * landing. A little past INTRO_MAX_MS, so a page that does hydrate always gets
+ * there first. Handed to the CSS through a custom property on the curtain, so
+ * there is one number, not two.
+ */
+export const INTRO_FAILSAFE_MS = INTRO_MAX_MS + 500;
+
+/** How long the curtain takes to fade, ms. Also handed to the CSS. */
+export const INTRO_FADE_MS = 700;
+
+/**
+ * What the curtain does when React first sees it, by how long after landing
+ * that is. Hydrating past the fail-safe means CSS has already lifted it: it
+ * must not come back. Past the cap, it is on its way out, so it fades without
+ * taking the scroll or the focus first.
+ */
+export function introOnHydration(elapsedMs: number): "up" | "closing" | "gone" {
+  if (elapsedMs >= INTRO_FAILSAFE_MS) return "gone";
+  if (elapsedMs >= INTRO_MAX_MS) return "closing";
+  return "up";
+}
+
+/**
+ * Whether the stage has done what the curtain was waiting for. The car being
+ * ready lifts it once its line has been up long enough to read; a car that will
+ * never come (no WebGL, a failed download) lifts it at once, with nothing to
+ * read about. Held in development's `?intro=hold`. Skip, Escape and the cap
+ * are separate, and the caller latches the answer: once lifted, never back.
+ */
+export function introShouldLift({
+  carReady,
+  noCar,
+  readable,
+  holding,
+}: {
+  carReady: boolean;
+  noCar: boolean;
+  readable: boolean;
+  holding: boolean;
+}): boolean {
+  if (holding) return false;
+  return noCar || (carReady && readable);
+}
+
 /** Everything the intro decision reads, from the browser, before first paint. */
 export interface IntroSignals extends Omit<StageSignals, "webGl"> {
   /** The intro has already played in this tab. */

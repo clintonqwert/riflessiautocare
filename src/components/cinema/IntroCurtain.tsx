@@ -1,22 +1,33 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+} from "react";
 import { buttonClasses } from "@/components/ui/button";
 import { RiflessiMark } from "@/components/ui/RiflessiMark";
 import { cn } from "@/lib/utils";
-import { STAGE_SCRIM } from "./stage-surface";
+import type { StagePhase } from "./capability";
 import {
   buildIntroScript,
+  INTRO_FADE_MS,
+  INTRO_FAILSAFE_MS,
   INTRO_ID,
   INTRO_MAX_MS,
   INTRO_MIN_MS,
   INTRO_MODE_ATTRIBUTE,
   INTRO_SEEN_KEY,
+  introOnHydration,
+  introShouldLift,
   type IntroMode,
 } from "./intro";
-
-/** Where the stage has got to. Real steps, not a guessed percentage. */
-export type StagePhase = "loading" | "compiling" | "ready";
+import { STAGE_SCRIM } from "./stage-surface";
+import { useFlashlight } from "./useFlashlight";
+import { useModalLock } from "./useModalLock";
 
 const STEPS: { phase: StagePhase; label: string }[] = [
   { phase: "loading", label: "Bringing the car in" },
@@ -24,14 +35,15 @@ const STEPS: { phase: StagePhase; label: string }[] = [
   { phase: "ready", label: "Ready" },
 ];
 
-/** How much of the gap to the pointer the flashlight closes each frame. */
-const LIGHT_EASE = 0.2;
-
-/** Matches the stage's own fade in CinematicSequence. */
-const FADE_MS = 700;
-
 // Built once per module: the same string on the server and in the browser.
 const SCRIPT = buildIntroScript({ dev: process.env.NODE_ENV === "development" });
+
+// The fail-safe and the fade, handed to globals.css so the numbers live in
+// intro.ts alone.
+const TIMING = {
+  "--intro-failsafe": `${INTRO_FAILSAFE_MS}ms`,
+  "--intro-fade": `${INTRO_FADE_MS}ms`,
+} as CSSProperties;
 
 const noSubscription = () => () => {};
 
@@ -49,14 +61,59 @@ function useServerHtml(): boolean {
   );
 }
 
+type ScriptDecision = "off" | IntroMode | "closing" | "gone";
+
+/**
+ * What the inline script decided, read from the curtain once React is running:
+ *
+ * - "off": not shown, or a client-side visit (no script ran).
+ * - "auto" or "hold": up.
+ * - "closing": React arrived after the cap, so it fades straight away.
+ * - "gone": React arrived after the CSS fail-safe had already lifted it.
+ *
+ * Read from the DOM, not React state, and remembered per curtain element, so
+ * the answer and its clock reading are taken once. Null on the server and
+ * while hydrating, so both render the same markup.
+ */
+let decided: { element: Element; decision: ScriptDecision } | null = null;
+
+function readScriptDecision(): ScriptDecision {
+  const element = document.getElementById(INTRO_ID);
+  if (!element) return "off";
+  if (decided?.element === element) return decided.decision;
+  let decision: ScriptDecision = "off";
+  if (element.getAttribute(INTRO_MODE_ATTRIBUTE) === "hold") {
+    // Development's hold ignores the clock: a slow dev compile must not turn
+    // it into a curtain that has already gone.
+    decision = "hold";
+  } else if (element.hasAttribute("data-show")) {
+    const start = introOnHydration(performance.now());
+    decision = start === "up" ? "auto" : start;
+  }
+  decided = { element, decision };
+  return decision;
+}
+
+function useScriptDecision(): ScriptDecision | null {
+  return useSyncExternalStore(noSubscription, readScriptDecision, () => null);
+}
+
+function markSeen() {
+  try {
+    sessionStorage.setItem(INTRO_SEEN_KEY, "1");
+  } catch {
+    // Storage blocked: the script cannot read it either, so nothing is lost.
+  }
+}
+
 interface IntroCurtainProps {
   phase: StagePhase;
-  /** Nothing left to wait for: the car is ready, failed, or will never come. */
-  settled: boolean;
+  /** No car is coming: no WebGL after all, or the stage failed. */
+  noCar: boolean;
   /** The curtain is up, so the stage should start loading straight away. */
   onShow: () => void;
   /** Whether the curtain is covering the page right now. */
-  onUpChange?: (up: boolean) => void;
+  onUpChange: (up: boolean) => void;
 }
 
 /**
@@ -65,48 +122,54 @@ interface IntroCurtainProps {
  *
  * Whether it shows is decided before the first paint by the inline script
  * (intro.ts), never by React. The markup is hidden by default: no-JS visitors,
- * crawlers and devices that will not get the car never see it. It lifts when
- * the stage settles (but not before INTRO_MIN_MS), at INTRO_MAX_MS after landing, or on Skip or Escape. If
- * the page's JavaScript never runs, CSS lifts it at 4.5 s (globals.css).
+ * crawlers and devices that will not get the car never see it.
+ *
+ * It lifts when the car is ready and its line has been up INTRO_MIN_MS, at
+ * once if no car is coming, at INTRO_MAX_MS after landing, or on Skip or
+ * Escape. Once lifted it stays lifted. If the page's JavaScript never runs, CSS
+ * lifts it at INTRO_FAILSAFE_MS, and a page that hydrates after that never
+ * shows it again.
  */
-export function IntroCurtain({ phase, settled, onShow, onUpChange }: IntroCurtainProps) {
+export function IntroCurtain({ phase, noCar, onShow, onUpChange }: IntroCurtainProps) {
   const ref = useRef<HTMLDivElement>(null);
   const skipRef = useRef<HTMLButtonElement>(null);
   const lightRef = useRef<HTMLDivElement>(null);
-  // Null until hydration has read what the script decided.
-  const [mode, setMode] = useState<IntroMode | null>(null);
-  const showing = mode !== null;
-  // Development's `?intro=hold`: up until Skip or Escape, for design work.
-  const holding = mode === "hold";
-  const [closing, setClosing] = useState(false);
+  const decision = useScriptDecision();
+  const showing = decision === "auto" || decision === "hold" || decision === "closing";
+  const holding = decision === "hold";
+  const [lifted, setLifted] = useState(false);
   const [gone, setGone] = useState(false);
   const [readable, setReadable] = useState(false);
   const serverHtml = useServerHtml();
 
-  // Read once, after hydration: the script has already decided.
+  // Shown, however briefly: the stage loads now, and the hint follows it. A
+  // curtain the fail-safe already lifted still counts as seen.
   useEffect(() => {
-    const el = ref.current;
-    if (el?.hasAttribute("data-show")) {
-      setMode(el.getAttribute(INTRO_MODE_ATTRIBUTE) === "hold" ? "hold" : "auto");
-      onShow();
-    } else {
-      setGone(true);
-    }
-    // onShow is stable and this answer never changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (decision === null || decision === "off") return;
+    onShow();
+    if (decision === "gone") markSeen();
+  }, [decision, onShow]);
 
-  const close = useCallback(() => setClosing(true), []);
-  // Skip, Escape and the cap close it; the stage settling lifts it too, once
-  // the line has been up long enough to read.
-  const lifted = closing || (showing && !holding && settled && readable);
+  const close = useCallback(() => setLifted(true), []);
+
+  // Latched during render: once the stage has done what the curtain waited
+  // for, it lifts and stays lifted, even if the stage goes back a step (a
+  // rebuild after a lost WebGL context starts compiling again).
+  if (
+    showing &&
+    !lifted &&
+    (decision === "closing" ||
+      introShouldLift({ carReady: phase === "ready", noCar, readable, holding }))
+  ) {
+    setLifted(true);
+  }
 
   const up = showing && !lifted;
-  useEffect(() => onUpChange?.(up), [up, onUpChange]);
+  useEffect(() => onUpChange(up), [up, onUpChange]);
 
   // Both limits count from landing, not from hydration.
   useEffect(() => {
-    if (!showing || holding) return;
+    if (!up || holding) return;
     const since = performance.now();
     const shortest = setTimeout(() => setReadable(true), Math.max(0, INTRO_MIN_MS - since));
     const longest = setTimeout(close, Math.max(0, INTRO_MAX_MS - since));
@@ -114,98 +177,24 @@ export function IntroCurtain({ phase, settled, onShow, onUpChange }: IntroCurtai
       clearTimeout(shortest);
       clearTimeout(longest);
     };
-  }, [showing, holding, close]);
+  }, [up, holding, close]);
 
-  // While it is up: the page stays still behind it, focus stays on Skip, and
-  // Escape lifts it. The gutter stays, so nothing behind shifts sideways when
-  // the scrollbar goes and comes back.
-  useEffect(() => {
-    if (!showing || lifted) return;
-    const root = document.documentElement;
-    const previous = { overflow: root.style.overflow, gutter: root.style.scrollbarGutter };
-    root.style.overflow = "hidden";
-    root.style.scrollbarGutter = "stable";
-    skipRef.current?.focus({ preventScroll: true });
-
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close();
-      // Skip is the only control in here; Tab must not wander behind.
-      else if (event.key === "Tab") {
-        event.preventDefault();
-        skipRef.current?.focus({ preventScroll: true });
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      root.style.overflow = previous.overflow;
-      root.style.scrollbarGutter = previous.gutter;
-    };
-  }, [showing, lifted, close]);
-
-  // A flashlight that follows the pointer or a finger, a first taste of moving
-  // the light on the car. It eases after the input rather than sticking to it,
-  // and only runs while the curtain is up. Positions go straight to CSS
-  // variables: re-rendering React on every pointer move would be waste.
-  useEffect(() => {
-    const light = lightRef.current;
-    if (!showing || lifted || !light) return;
-
-    let target: { x: number; y: number } | null = null;
-    let at: { x: number; y: number } | null = null;
-    let frame = 0;
-    const step = () => {
-      frame = 0;
-      if (!target) return;
-      at = at
-        ? { x: at.x + (target.x - at.x) * LIGHT_EASE, y: at.y + (target.y - at.y) * LIGHT_EASE }
-        : { ...target };
-      light.style.setProperty("--intro-light-x", `${at.x}px`);
-      light.style.setProperty("--intro-light-y", `${at.y}px`);
-      if (Math.abs(target.x - at.x) + Math.abs(target.y - at.y) > 0.5) {
-        frame = requestAnimationFrame(step);
-      }
-    };
-    const aim = (x: number, y: number) => {
-      target = { x, y };
-      if (!frame) frame = requestAnimationFrame(step);
-    };
-    const onPointer = (event: PointerEvent) => {
-      if (event.pointerType !== "touch") aim(event.clientX, event.clientY);
-    };
-    const onTouch = (event: TouchEvent) => {
-      const touch = event.touches[0];
-      if (event.touches.length === 1 && touch) aim(touch.clientX, touch.clientY);
-    };
-
-    window.addEventListener("pointermove", onPointer, { passive: true });
-    window.addEventListener("touchstart", onTouch, { passive: true });
-    window.addEventListener("touchmove", onTouch, { passive: true });
-    return () => {
-      window.removeEventListener("pointermove", onPointer);
-      window.removeEventListener("touchstart", onTouch);
-      window.removeEventListener("touchmove", onTouch);
-      cancelAnimationFrame(frame);
-    };
-  }, [showing, lifted]);
+  useModalLock(ref, skipRef, up, close);
+  useFlashlight(lightRef, up);
 
   // Once lifted: remember it for this visit, hand focus to the page, and leave
   // the DOM after the fade. The timer covers a transition that never ends.
   useEffect(() => {
     if (!lifted) return;
-    try {
-      sessionStorage.setItem(INTRO_SEEN_KEY, "1");
-    } catch {
-      // Storage blocked: the script cannot read it either, so nothing is lost.
-    }
+    markSeen();
     if (ref.current?.contains(document.activeElement)) {
       document.getElementById("main-content")?.focus({ preventScroll: true });
     }
-    const timer = setTimeout(() => setGone(true), FADE_MS + 100);
+    const timer = setTimeout(() => setGone(true), INTRO_FADE_MS + 100);
     return () => clearTimeout(timer);
   }, [lifted]);
 
-  if (gone) return null;
+  if (gone || decision === "off" || decision === "gone") return null;
 
   const current = STEPS.findIndex((step) => step.phase === phase);
 
@@ -224,7 +213,12 @@ export function IntroCurtain({ phase, settled, onShow, onUpChange }: IntroCurtai
         role="dialog"
         aria-modal="true"
         aria-label="Loading the 3D car"
-        className="intro-curtain fixed inset-0 z-[70] flex-col overflow-y-auto overscroll-contain bg-surface"
+        // Lenis would otherwise scroll the page behind it (see useModalLock).
+        data-lenis-prevent
+        style={TIMING}
+        // Above the skip link (z-100), which would otherwise show over the
+        // curtain before hydration makes the page behind it inert.
+        className="intro-curtain fixed inset-0 z-[110] flex-col overflow-y-auto overscroll-contain bg-surface"
       >
         {/* The stage's own surface, so the reveal changes nothing but the car
             arriving on it. */}
