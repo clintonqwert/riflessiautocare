@@ -30,12 +30,12 @@ review. Sources: `ai-context/08-decisions.md` and `ai-context/05-roadmap.md`.
 - ✅ **`CONTACT_EMAIL`** (`hello@riflessiautocare.ca`) and the **production domain / `SITE_URL`**: the domain is live and the inbox receives mail (2026-09-28). `https://riflessiautocare.ca` (no www) is canonical, and `www` redirects to it with a 308 (2026-09-29).
 - ✅ **Stats hours figure** in `stats.ts`: the "6h+" figure is owner-confirmed (2026-09-29).
 - ✅ **Booking delivery in production:** both forms post to the owner's Formspree endpoints (`BOOKING_WEBHOOK_URL`, `CONTACT_WEBHOOK_URL`, 2026-09-28). One real submission from each form reached the inbox before `v1.0.0` was tagged (2026-10-06).
-- ⬜ **Legal review of `/privacy` and `/terms`.** `legal.ts` holds plain-language drafts that match what the code does; no lawyer has reviewed them. Inline `TODO(owner)` markers flag the open gaps: data retention period (and deleting submissions from Formspree), cancellation/deposit policy, insurance wording, and the registered business name.
-- ⬜ **Phone number:** decide whether to publish one (`TODO(owner)` in `site.ts`).
+- ⬜ **Legal review of `/privacy` and `/terms`.** `legal.ts` holds plain-language drafts that match what the code does; no lawyer has reviewed them. Inline `TODO(owner)` markers flag the open gaps: deleting submissions from Formspree, insurance wording, and the registered business name (not registered yet). Payment, cancellation and retention terms were filled in on 2026-12-11.
+- ✅ **Phone number:** none published, by the owner's choice (2026-12-11).
 
 ## Pre-launch gate
 
 - ✅ #1 lead-loss path closed — fail-loud + pre-filled `mailto` fallback (PR #3)
 - ✅ #2 all nav routes resolve — 16/16 internal links verified on a production build (PR #3)
 - ✅ #3 thank-you SEO contradiction fixed (PR #2)
-- ✅ Owner TODOs confirmed for launch (pricing, email, domain, stats, webhook). The legal review and the phone number decision stay open after launch.
+- ✅ Owner TODOs confirmed for launch (pricing, email, domain, stats, webhook). The legal review stays open after launch.

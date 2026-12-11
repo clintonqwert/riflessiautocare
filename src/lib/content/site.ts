@@ -30,7 +30,7 @@ export const SERVICE_CITIES = [
 ] as const;
 
 // Receives mail through the domain's Porkbun email forwarding (its MX records).
-// TODO(owner): decide whether to publish a phone number, and add it here if so.
+// No phone number is published, by the owner's choice (2026-12-11).
 export const CONTACT_EMAIL = "hello@riflessiautocare.ca";
 
 /** Booking response promise — quoted on /thank-you and the booking form. */

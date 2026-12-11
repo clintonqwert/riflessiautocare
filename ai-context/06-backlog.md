@@ -2,7 +2,7 @@
 
 ## Launch readiness
 
-- Have the legal pages reviewed and fill their `TODO(owner)` gaps, and decide whether to publish a phone number. Confirm one real submission from each form on the live site reaches the inbox.
+- Have the legal pages reviewed and fill their remaining `TODO(owner)` gaps: the registered business name (not registered yet), insurance, and deleting Formspree's copy. Confirm one real submission from each form on the live site reaches the inbox.
 - Replace all temporary stock photos with legitimate Riflessi photography.
 
 ## Engineering protection
