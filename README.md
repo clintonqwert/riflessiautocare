@@ -8,7 +8,7 @@ This repository is the site at [riflessiautocare.ca](https://riflessiautocare.ca
 
 ---
 
-## Overview
+## 📖 Overview
 
 Riflessi is a solo operation run from a home-based setup, one detailing bay and a small garage, and the site turns that size into the pitch: no queue, no rotating crew, no volume targets. A booking reserves the whole bay for the whole visit, and the person you meet at drop-off details your car and walks you around it at pickup.
 
@@ -16,16 +16,19 @@ The site has five jobs: generate detailing bookings, explain what a proper detai
 
 Honesty is a hard constraint in the code. The copy never calls the operation a "studio" or an indoor facility, and every business claim traces to a published fact in `src/lib/content/site.ts`. The owner confirmed every price and stat before 1.0.0.
 
-## Features
+## ✨ Features
 
 **Site**
 
 - Design language **"Nero Lucido"**: obsidian black with a champagne-bronze accent, Fraunces display serif over Figtree.
-- A homepage built around a scroll-driven 3D stage: a car on a plinth, re-framed across five acts as you scroll. Phones have their own framing, with the car below the copy; reduced-motion, data-saver and low-powered visitors get the static page instead.
+- A homepage built around a scroll-driven 3D stage: a car on a plinth, re-framed across seven acts as you scroll. The light follows your cursor or finger, each act holds while its copy is on screen, and a wheel scroll that stops close to an act settles onto it.
+- A short intro covers a fresh landing on the homepage while the car loads. It lifts by itself, and it can be skipped.
+- Phones and tablets get the car too, with their own framing: below the copy on a phone held upright, beside it held sideways. Tablets use the phone layout upright and the desktop layout sideways. Touch devices draw the car sharp and lower its resolution only when that makes it run faster.
+- The static page is the fallback: for reduced motion or Save-Data, for devices that report under 4 GB of memory or under 4 cores, for browsers without WebGL, and for a stage that fails while running.
 - Services overview, a page for each of the four services, pricing by vehicle size with add-ons, a gallery (film hero, before/after slider), about, contact, privacy, terms, thank-you, and a custom 404.
 - Two forms on `/contact`: **Book a Detail**, and **Questions first?** for visitors not ready to book. Each delivers server-side to its own Formspree endpoint, which emails the business inbox.
 - Leads are never lost behind a "thanks". A failed delivery shows the visitor an error and an email link pre-filled with their answers. A submission the timing check can't vouch for (JavaScript off, or sent before the page loaded) arrives flagged `[No timing check]` instead of being dropped.
-- SEO from one authority, `src/lib/seo.ts`: per-page metadata, `AutoRepair`, `Service`, `FAQPage`, `OfferCatalog` and `BreadcrumbList` JSON-LD, a sitemap, robots, and an Open Graph image.
+- SEO from one authority, `src/lib/seo.ts`: per-page metadata, `AutoRepair`, `Service`, `WebSite`, `FAQPage`, `OfferCatalog` and `BreadcrumbList` JSON-LD, a sitemap, robots, and an Open Graph image.
 - Mobile-first throughout, with a persistent **Book a Detail** bar on small screens.
 
 **Engineering**
@@ -33,12 +36,12 @@ Honesty is a hard constraint in the code. The copy never calls the operation a "
 - Every route prerendered at build time. No runtime database.
 - The 3D model went from 19 MB to 2 MB through `scripts/prepare-car-model.mjs` (meshopt compression, hidden geometry dropped). It is served from `/models/` with an immutable cache header, and a new model gets a new filename.
 - Owner photography goes through `npm run optimise-assets`, which crops, resizes, blurs declared licence plates, and strips all metadata. Phone EXIF carries GPS, and these photos are taken at a home address the site keeps private until a booking is confirmed.
-- Vitest unit tests over the lead pipeline: schemas, the timing gate, payload shaping, no retry on a 4xx, and the fallback email link.
-- CI on every pull request: lint, typecheck (`next typegen` + `tsc --noEmit`), tests, and build.
+- Vitest unit tests over the lead pipeline (schemas, the timing gate, payload shaping, no retry on a 4xx, the failed-lead alert, the fallback email link) and the 3D stage's rules (the capability gate, intro, holds, settling, framing, car parts, shader waits, pixel density).
+- CI on every pull request and every push to `main`, on the Node version in `.nvmrc`: lint, typecheck (`next typegen` + `tsc --noEmit`), tests, and build.
 - Routes compose, components render, and content lives behind typed accessors. `src/types/` holds the contracts every layer builds against.
 - `server-only` keeps the webhook URLs out of client bundles.
 
-## Technology stack
+## 🧱 Technology stack
 
 | Layer | Choice |
 |---|---|
@@ -55,7 +58,7 @@ Honesty is a hard constraint in the code. The copy never calls the operation a "
 | Hosting | Vercel (static prerender, preview deployments) |
 | Tooling | ESLint 9, PostCSS, `clsx` + `tailwind-merge`, `sharp` and glTF Transform for asset scripts |
 
-## Architecture
+## 🗂️ Architecture
 
 The core design decision is a **swappable content layer**. Pages never hardcode business facts. They call accessor functions in `src/lib/content/`, and components receive typed props and never fetch. That boundary makes the repo a reusable framework: re-theming is a token swap, re-branding is a content swap, and neither touches a component.
 
@@ -83,7 +86,7 @@ The three swap layers, documented in [`docs/maintenance/FRAMEWORK.md`](docs/main
 2. **Content**: rewrite the `src/lib/content/*` modules against the fixed `src/types/` shapes. Pages and components don't change.
 3. **Fonts**: swap two `next/font` imports and the `--font-*` tokens.
 
-More in [`docs/`](docs/): the 3D model's provenance and licence ([`STAGE-MODEL.md`](docs/maintenance/STAGE-MODEL.md)), tuning the stage ([`STAGE-TUNING.md`](docs/maintenance/STAGE-TUNING.md)), image credits, and the local-SEO plan. Project context for AI-assisted work is in [`ai-context/`](ai-context/).
+More in [`docs/`](docs/): the 3D model's provenance, licence and how to replace it ([`STAGE-MODEL.md`](docs/maintenance/STAGE-MODEL.md)), tuning the stage ([`STAGE-TUNING.md`](docs/maintenance/STAGE-TUNING.md)), [image credits](docs/maintenance/IMAGE-CREDITS.md), [adding photos and blurring plates](public/gallery/README.md), and the local-SEO plan. Before contributing, read [`CLAUDE.md`](CLAUDE.md) for the working rules and roles, and [`ai-context/`](ai-context/) for the product and engineering context.
 
 ### Local development
 
@@ -98,12 +101,13 @@ npm run dev                  # http://localhost:3000
 npm run lint             # ESLint
 npm run typecheck        # next typegen + tsc --noEmit
 npm test                 # Vitest
-npm run build            # production build, all routes static
+npm run build            # production build, all routes static; needs NEXT_PUBLIC_SITE_URL
+npm start                # serve that build locally
 npm run optimise-assets  # prepare owner photography for the web
 npm run brand-icons      # rebuild the favicon set from the traced mark
 ```
 
-Without `BOOKING_WEBHOOK_URL` and `CONTACT_WEBHOOK_URL`, local dev and Vercel previews log each lead to the server console and show the success state, so testing never emails the owner. Only the live site fails loud when a webhook is missing. A lead that fails to deliver is also posted in full to a private Slack channel when `SLACK_ALERT_WEBHOOK_URL` is set.
+Without `BOOKING_WEBHOOK_URL` and `CONTACT_WEBHOOK_URL`, local dev and Vercel previews log each lead to the server console and show the success state, so testing never emails the owner. Only the live site fails loud when a webhook is missing, and off Vercel a local `npm run build && npm start` counts as live. A lead that fails to deliver is also posted in full to a private Slack channel when `SLACK_ALERT_WEBHOOK_URL` is set.
 
 In development, a panel bottom-right lets you tune the 3D stage live. [`STAGE-TUNING.md`](docs/maintenance/STAGE-TUNING.md) explains it.
 
@@ -117,30 +121,34 @@ export UNSPLASH_ACCESS_KEY="your_key"   # add to your shell profile
 
 If the server crashes on startup with an MCP SDK capability assertion, the cause is upstream: `@drumnation/unsplash-smart-mcp-server` depends on `fastmcp@1.x`, which `@modelcontextprotocol/sdk` 1.22.0 and later reject. Pin the SDK to 1.21.2 in an install outside this repo.
 
-## Deployment
+## ☁️ Deployment
 
 - `main` auto-deploys to production on Vercel at `riflessiautocare.ca`. `www` redirects to the bare domain with a 308.
-- Every pull request gets a preview URL and must pass CI. Previews are staging; there is no staging branch.
+- Every pull request gets a preview URL and should pass CI before merging; `main` has no branch protection to enforce it. Previews are staging; there is no staging branch.
 - `NEXT_PUBLIC_SITE_URL` is required for production builds: `src/lib/seo.ts` throws without it, so a deploy can never ship broken canonical URLs. `BOOKING_WEBHOOK_URL` and `CONTACT_WEBHOOK_URL` are required on the live site. Secrets live in Vercel project settings, never in the repo. [.env.example](.env.example) lists every variable.
 - **Rollback:** Vercel dashboard → Deployments → ⋯ on a previous deployment → *Promote to Production*. No redeploy or git revert required.
 
-## Known gaps
+## 📦 Releases
 
-From the [1.0.0 release notes](ai-context/11-release-notes.md) and the [roadmap](ai-context/05-roadmap.md):
+Each release is a `chore: release X.Y.Z` pull request that bumps `package.json` and adds its entry to [the release notes](ai-context/11-release-notes.md). After it merges, `vX.Y.Z` is tagged on the merge commit and published as a GitHub release.
+
+## 🚧 Known gaps
+
+The [roadmap](ai-context/05-roadmap.md) has the full list:
 
 - The legal pages are plain-language drafts awaiting a lawyer's review, with `TODO(owner)` gaps.
-- Imagery isn't settled. `/about` still shows stock frames of another bay, and the owner hasn't ruled on the showcase photos. Until then, nothing on the site should be read as proof of this bay's work.
+- Six stock photos remain, three on `/about` and three on the homepage. The owner is keeping them for now (2026-12-11); they don't show this bay or its owner. The before/after and showcase photos are the owner's own.
 - No error monitoring beyond the Slack alert for leads that fail to deliver.
 - No Lighthouse CI budget and no Content-Security-Policy yet.
 - The `crm.ts` tests don't yet cover 5xx retry, backoff, or the request timeout.
 - `/locations/[slug]` pages for New Westminster, Burnaby, Coquitlam, Surrey, and Vancouver are next on the growth list. The off-site plan (Google Business Profile, backlinks) is in [`docs/seo/LOCAL-SEO.md`](docs/seo/LOCAL-SEO.md).
 
-## Version 1 of a reusable framework
+## 🧰 Version 1 of a reusable framework
 
 Riflessi is the first build on an **Automotive Service Website Framework**: a fast, SEO-ready, conversion-first foundation for local service businesses. The components, SEO builders, and lead pipeline are brand-agnostic, and everything specific to a detailing business lives in the content and token layers. The next service site starts from this repo, swaps the palette and the content modules, and inherits the accessibility and structured-data work done here.
 
 ---
 
-## Book a detail
+## 📅 Book a detail
 
 **[riflessiautocare.ca/contact](https://riflessiautocare.ca/contact)**. One vehicle at a time, by appointment, serving Metro Vancouver.

@@ -11,8 +11,8 @@ import type { GalleryItem } from "@/types/content";
  * comparison slider wipes one over the other, so any movement between shots
  * makes the car appear to jump as the handle is dragged.
  *
- * STILL TEMPORARY until those files land: what is here is licensed stock, not
- * this bay's work. See docs/maintenance/IMAGE-CREDITS.md.
+ * These are the owner's own photographs. The stock still on the site is in
+ * `public/images/`; see docs/maintenance/IMAGE-CREDITS.md.
  */
 const items: GalleryItem[] = [
   {

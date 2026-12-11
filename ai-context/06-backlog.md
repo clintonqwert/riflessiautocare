@@ -2,8 +2,12 @@
 
 ## Launch readiness
 
-- Have the legal pages reviewed and fill their remaining `TODO(owner)` gaps: the registered business name (not registered yet), insurance, and deleting Formspree's copy. Confirm one real submission from each form on the live site reaches the inbox.
-- Replace all temporary stock photos with legitimate Riflessi photography.
+- Have the legal pages reviewed and fill their remaining `TODO(owner)` gaps: the registered business name (not registered yet), insurance, and deleting Formspree's copy.
+- Replace the six stock photos with Riflessi's own. The owner is keeping them for now (2026-12-11). Landscape, 4:3, at least 1600 × 1200, with no house numbers, plates or other brands:
+  - `/about`: `polished-paint-reflection.jpg`, `about-bay.jpg`, `about-craft.jpg`
+  - Homepage: `why-bay.jpg`, `why-single-vehicle.jpg`, `why-craftsman.jpg`
+- Look again at the "Il Portfolio" photos, which stay for now (2026-12-11). Some show what looks like an indoor multi-bay shop, while the copy describes an outdoor bay.
+- Replace the illustrative gallery film once there is real footage.
 
 ## Engineering protection
 
