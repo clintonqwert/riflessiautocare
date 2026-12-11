@@ -76,7 +76,7 @@ export function FilmHero({ eyebrow, heading, subheading, film, note }: FilmHeroP
           </p>
 
           {note && (
-            <p className="mx-auto mt-2 max-w-prose text-xs leading-relaxed text-muted/70">{note}</p>
+            <p className="mx-auto mt-2 max-w-prose text-xs leading-relaxed text-muted">{note}</p>
           )}
         </div>
       </div>

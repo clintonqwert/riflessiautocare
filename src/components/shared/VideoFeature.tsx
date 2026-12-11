@@ -49,7 +49,7 @@ export function VideoFeature({
               watch it — and for search engines, which cannot. */}
           <p className="mt-4 max-w-prose text-sm leading-relaxed text-muted">{description}</p>
 
-          {note && <p className="mt-2 max-w-prose text-xs leading-relaxed text-muted/70">{note}</p>}
+          {note && <p className="mt-2 max-w-prose text-xs leading-relaxed text-muted">{note}</p>}
         </div>
       </div>
     </section>
