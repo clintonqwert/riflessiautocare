@@ -3,6 +3,9 @@
 ## Launch readiness
 
 - Have the legal pages reviewed and fill their remaining `TODO(owner)` gaps: the registered business name (not registered yet), insurance, and deleting Formspree's copy.
+- Every six months, delete questions and unbooked requests that are over a year old from the inbox, and old alerts from Slack. The privacy policy promises the inbox part within 18 months.
+- Ask the lawyer what happens to the half already paid if someone cancels after drop-off, and whether declining a booking counts as a decision under PIPA s. 35.
+- Mention half at drop-off where people book. Today it is only on `/terms`, which the booking form doesn't link to.
 - Replace the six stock photos with Riflessi's own. The owner is keeping them for now (2026-12-11). Landscape, 4:3, at least 1600 × 1200, with no house numbers, plates or other brands:
   - `/about`: `polished-paint-reflection.jpg`, `about-bay.jpg`, `about-craft.jpg`
   - Homepage: `why-bay.jpg`, `why-single-vehicle.jpg`, `why-craftsman.jpg`

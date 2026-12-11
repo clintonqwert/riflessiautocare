@@ -107,6 +107,28 @@ function isLiveSite(): boolean {
 }
 
 /**
+ * The longest value an alert shows. Slack cuts a message at 40,000 characters,
+ * so one huge field could push the visitor's email address off the end.
+ */
+const MAX_ALERT_VALUE = 3000;
+
+/**
+ * The lead as it appears inside the alert's code block. Backticks become
+ * apostrophes, so nothing a visitor typed can close the block early.
+ */
+function alertDetails(payload: Record<string, unknown>): string {
+  const json = JSON.stringify(
+    payload,
+    (_key, value: unknown) =>
+      typeof value === "string" && value.length > MAX_ALERT_VALUE
+        ? `${value.slice(0, MAX_ALERT_VALUE)}… (cut, full text in the server log)`
+        : value,
+    2,
+  );
+  return escapeSlackText(json.replace(/`/g, "'"));
+}
+
+/**
  * Records a lead that didn't arrive in two places: the server log, which
  * Vercel keeps only briefly, and a Slack alert carrying the whole lead, which
  * is the record to follow up from.
@@ -127,7 +149,7 @@ function reportUndelivered(
     `Reason: ${reason}.`,
     `The visitor saw an error and a link to email ${CONTACT_EMAIL}. Follow up from the details below.`,
     "```",
-    escapeSlackText(JSON.stringify(payload, null, 2)),
+    alertDetails(payload),
     "```",
   ].join("\n");
   after(() => sendAlert(text));

@@ -170,6 +170,16 @@ describe("the alert for an undelivered lead", () => {
     expect(text).not.toContain("<!channel>");
   });
 
+  it("keeps the contact details readable whatever the visitor typed", async () => {
+    await deliverLead({ ...booking, name: "&".repeat(60_000), notes: "``` *not* a block" });
+    const [text] = alerts();
+    expect(text.length).toBeLessThan(40_000);
+    expect(text).toContain(booking.email);
+    expect(text).toContain("2026-10-15");
+    // Only the alert's own opening and closing fences.
+    expect(text.match(/`/g)).toHaveLength(6);
+  });
+
   it("names the missing variable when the live site isn't configured", async () => {
     expect(await deliverLead(question)).toBe(false);
     expect(alerts()).toEqual([expect.stringContaining("CONTACT_WEBHOOK_URL is not set")]);
