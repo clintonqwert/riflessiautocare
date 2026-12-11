@@ -26,7 +26,7 @@ export function StickyBookBar() {
   if (pathname === PRIMARY_CTA.href) return null;
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/85 px-[20px] pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md md:hidden sideways:pt-2 sideways:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+    <nav aria-label="Quick booking" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/85 px-[20px] pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md md:hidden sideways:pt-2 sideways:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
       <div className="flex gap-[10px]">
         <Link
           href={PRIMARY_CTA.href}
@@ -47,6 +47,6 @@ export function StickyBookBar() {
           </Link>
         )}
       </div>
-    </div>
+    </nav>
   );
 }

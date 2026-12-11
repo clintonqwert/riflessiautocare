@@ -18,7 +18,7 @@ export function ProcessSection({ steps }: { steps: ProcessStep[] }) {
               data-reveal
               style={{ "--reveal-i": i } as React.CSSProperties}
             >
-              <span className="font-serif text-display-sm font-medium leading-none text-accent/40" aria-hidden>
+              <span className="font-serif text-display-sm font-medium leading-none text-accent/55" aria-hidden>
                 {String(i + 1).padStart(2, "0")}
               </span>
               <h3 className="mt-4 font-sans text-lg font-semibold text-fg">{step.title}</h3>

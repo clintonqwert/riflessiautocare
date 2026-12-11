@@ -59,9 +59,9 @@ export default function RootLayout({
         <JsonLd schema={websiteSchema()} />
         <NavBar />
         <ScrollReveal />
-        <div id="main-content" tabIndex={-1} className="flex-1 outline-none">
+        <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
           {children}
-        </div>
+        </main>
         <SiteFooter />
         <StickyBookBar />
         <Analytics />
