@@ -1,0 +1,28 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # Security fixes still arrive as soon as they're published; this caps
+    # routine version bumps so they can be reviewed in one sitting.
+    open-pull-requests-limit: 5
+    groups:
+      # next and eslint-config-next must move together.
+      next:
+        patterns: ["next", "eslint-config-next"]
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+    ignore:
+      # typescript-eslint (from eslint-config-next) stops at TypeScript 6.0,
+      # so a major bump fails CI. Move majors by hand.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      # Node types follow the runtime in engines (22.x), not the newest Node
+      # release. Move the major when engines and .nvmrc move.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

@@ -351,7 +351,7 @@ SEO is centralized and systematic rather than duplicated per-page:
 - **Secrets handling**: no secrets are committed; `.env*` is git-ignored (with `.env.example` explicitly re-included as a template); the production build **fails closed** if `NEXT_PUBLIC_SITE_URL` is missing, and the booking action **fails loud** (not silently) if `BOOKING_WEBHOOK_URL` is missing in production.
 - **Outbound request hardening**: the CRM webhook call uses `AbortSignal.timeout(8000)` to bound worst-case latency, and only retries idempotent-safe failure classes (5xx/429/network) — reduces risk of a slow or malicious webhook endpoint tying up server resources indefinitely.
 - **No authentication/authorization surface exists** — appropriate, since there is no user-facing account system, admin panel, or protected data.
-- **Dependency posture**: dependencies are current-generation (Next 16, React 19, Zod 4, Tailwind 4) as of the repo's timeline; no automated dependency-vulnerability scanning (Dependabot/Snyk config) was found in the file listing.
+- **Dependency posture**: dependencies are current-generation (Next 16, React 19, Zod 4, Tailwind 4) as of the repo's timeline; `.github/dependabot.yml` proposes npm updates weekly and GitHub Actions updates monthly.
 - **Third-party MCP tooling** (`.mcp.json`, Unsplash) is explicitly scoped as a local authoring aid with no runtime/build/deploy dependency — a reasonable containment of a dev-only integration.
 
 **Gaps**: no CSP; no automated dependency scanning; no rate-limiting on the Server Action beyond the time-gate (a determined attacker could still script many slow-drip submissions, though the webhook retry/backoff and honeypot reduce the practical impact).
