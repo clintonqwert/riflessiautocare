@@ -85,8 +85,8 @@ export function LightHint({ show }: { show: boolean }) {
         current === "leaving" && "opacity-0",
       )}
     >
-      <span className="pointer-coarse:hidden">Move your cursor to move the light</span>
-      <span className="hidden pointer-coarse:inline">Drag a finger to move the light</span>
+      <span className="pointer-coarse:hidden">Move your cursor and the light follows</span>
+      <span className="hidden pointer-coarse:inline">Drag a finger and the light follows</span>
     </p>
   );
 }
