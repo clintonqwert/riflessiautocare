@@ -26,6 +26,12 @@ import { isTouchDevice } from "./capability";
 import { CarModel } from "./CarModel";
 import { fitFov } from "./fit-fov";
 import { lightInput } from "./light-input";
+import {
+  frameRateBounds,
+  lowerDensity,
+  MAX_DENSITY,
+  TOUCH_DENSITIES,
+} from "./pixel-density";
 import { Plinth } from "./Plinth";
 import { createSampledPose, samplePose } from "./pose";
 import { stageProgress } from "./scroll-progress";
@@ -50,13 +56,6 @@ import { waitForShaders } from "./wait-for-shaders";
 const CLEARCOAT_RANGE = [0.35, 1] as const;
 const CLEARCOAT_ROUGHNESS_RANGE = [0.34, 0.015] as const;
 const ENV_INTENSITY_BARE = 0.9;
-
-/**
- * Pixel-density ceilings. A phone's 3× screen would ask for nine times the
- * pixels of a 1× one, for a difference nobody sees on a moving car.
- */
-const MAX_DPR = 1.75;
-const MAX_DPR_TOUCH = 1.5;
 
 type MaterialRef = RefObject<MeshPhysicalMaterial | null>;
 
@@ -378,7 +377,7 @@ export default function PaintStage({
   const config = useStageSnapshot();
   const [touch] = useState(isTouchDevice);
   const [createRenderer] = useState(() => createRendererFactory(onRefused));
-  const [maxDpr, setMaxDpr] = useState(touch ? MAX_DPR_TOUCH : MAX_DPR);
+  const [maxDpr, setMaxDpr] = useState<number>(touch ? TOUCH_DENSITIES[0] : MAX_DENSITY);
 
   // Measured from the loaded model rather than assumed, so the plinth stays
   // under the wheels if the car is rescaled or replaced.
@@ -420,7 +419,12 @@ export default function PaintStage({
       >
         <ContextWatch onLost={onContextLost} />
         {/* A phone that cannot keep up gets a softer picture, not a slower one. */}
-        {touch && <PerformanceMonitor onDecline={() => setMaxDpr(1)} />}
+        {touch && (
+          <PerformanceMonitor
+            bounds={frameRateBounds}
+            onDecline={() => setMaxDpr(lowerDensity)}
+          />
+        )}
         <ShowroomRig light={config.light} />
         <Suspense fallback={null}>
           <CarModel
