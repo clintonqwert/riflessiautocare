@@ -2,9 +2,11 @@
 
 Each release is tagged `vX.Y.Z` on `main` and published as a GitHub release. Milestones are listed under the release that shipped them, newest first.
 
-## Unreleased
+## v1.1.0 — 2026-12-10
 
-### The homepage car comes to phones and tablets
+The homepage car becomes something visitors play with, on desktop, phones and tablets. No change to pricing, routes, or how bookings are sent.
+
+### 2026-12-10 — The homepage car comes to phones and tablets (#27)
 
 - Phones and tablets now get the interactive car, and a finger steers the light while the page scrolls as normal. On phones the car sits below the copy, with its own camera positions and a longer rest on each act. Tablets use the phone layout held upright and the desktop layout on their side. A phone turned sideways shows the car beside the copy.
 - Turning a phone or tablet keeps you on the section you were reading.
