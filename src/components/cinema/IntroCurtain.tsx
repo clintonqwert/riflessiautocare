@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { buttonClasses } from "@/components/ui/button";
 import { RiflessiMark } from "@/components/ui/RiflessiMark";
 import { cn } from "@/lib/utils";
+import { STAGE_SCRIM } from "./stage-surface";
 import {
   buildIntroScript,
   INTRO_ID,
@@ -22,6 +23,9 @@ const STEPS: { phase: StagePhase; label: string }[] = [
   { phase: "compiling", label: "Warming the paint" },
   { phase: "ready", label: "Ready" },
 ];
+
+/** How much of the gap to the pointer the flashlight closes each frame. */
+const LIGHT_EASE = 0.2;
 
 /** Matches the stage's own fade in CinematicSequence. */
 const FADE_MS = 700;
@@ -51,6 +55,8 @@ interface IntroCurtainProps {
   settled: boolean;
   /** The curtain is up, so the stage should start loading straight away. */
   onShow: () => void;
+  /** Whether the curtain is covering the page right now. */
+  onUpChange?: (up: boolean) => void;
 }
 
 /**
@@ -63,9 +69,10 @@ interface IntroCurtainProps {
  * the stage settles (but not before INTRO_MIN_MS), at INTRO_MAX_MS after landing, or on Skip or Escape. If
  * the page's JavaScript never runs, CSS lifts it at 4.5 s (globals.css).
  */
-export function IntroCurtain({ phase, settled, onShow }: IntroCurtainProps) {
+export function IntroCurtain({ phase, settled, onShow, onUpChange }: IntroCurtainProps) {
   const ref = useRef<HTMLDivElement>(null);
   const skipRef = useRef<HTMLButtonElement>(null);
+  const lightRef = useRef<HTMLDivElement>(null);
   // Null until hydration has read what the script decided.
   const [mode, setMode] = useState<IntroMode | null>(null);
   const showing = mode !== null;
@@ -93,6 +100,9 @@ export function IntroCurtain({ phase, settled, onShow }: IntroCurtainProps) {
   // Skip, Escape and the cap close it; the stage settling lifts it too, once
   // the line has been up long enough to read.
   const lifted = closing || (showing && !holding && settled && readable);
+
+  const up = showing && !lifted;
+  useEffect(() => onUpChange?.(up), [up, onUpChange]);
 
   // Both limits count from landing, not from hydration.
   useEffect(() => {
@@ -133,6 +143,52 @@ export function IntroCurtain({ phase, settled, onShow }: IntroCurtainProps) {
     };
   }, [showing, lifted, close]);
 
+  // A flashlight that follows the pointer or a finger, a first taste of moving
+  // the light on the car. It eases after the input rather than sticking to it,
+  // and only runs while the curtain is up. Positions go straight to CSS
+  // variables: re-rendering React on every pointer move would be waste.
+  useEffect(() => {
+    const light = lightRef.current;
+    if (!showing || lifted || !light) return;
+
+    let target: { x: number; y: number } | null = null;
+    let at: { x: number; y: number } | null = null;
+    let frame = 0;
+    const step = () => {
+      frame = 0;
+      if (!target) return;
+      at = at
+        ? { x: at.x + (target.x - at.x) * LIGHT_EASE, y: at.y + (target.y - at.y) * LIGHT_EASE }
+        : { ...target };
+      light.style.setProperty("--intro-light-x", `${at.x}px`);
+      light.style.setProperty("--intro-light-y", `${at.y}px`);
+      if (Math.abs(target.x - at.x) + Math.abs(target.y - at.y) > 0.5) {
+        frame = requestAnimationFrame(step);
+      }
+    };
+    const aim = (x: number, y: number) => {
+      target = { x, y };
+      if (!frame) frame = requestAnimationFrame(step);
+    };
+    const onPointer = (event: PointerEvent) => {
+      if (event.pointerType !== "touch") aim(event.clientX, event.clientY);
+    };
+    const onTouch = (event: TouchEvent) => {
+      const touch = event.touches[0];
+      if (event.touches.length === 1 && touch) aim(touch.clientX, touch.clientY);
+    };
+
+    window.addEventListener("pointermove", onPointer, { passive: true });
+    window.addEventListener("touchstart", onTouch, { passive: true });
+    window.addEventListener("touchmove", onTouch, { passive: true });
+    return () => {
+      window.removeEventListener("pointermove", onPointer);
+      window.removeEventListener("touchstart", onTouch);
+      window.removeEventListener("touchmove", onTouch);
+      cancelAnimationFrame(frame);
+    };
+  }, [showing, lifted]);
+
   // Once lifted: remember it for this visit, hand focus to the page, and leave
   // the DOM after the fade. The timer covers a transition that never ends.
   useEffect(() => {
@@ -170,16 +226,14 @@ export function IntroCurtain({ phase, settled, onShow }: IntroCurtainProps) {
         aria-label="Loading the showroom"
         className="intro-curtain fixed inset-0 z-[70] flex-col overflow-y-auto overscroll-contain bg-surface"
       >
-        <div aria-hidden className="paint-reflection absolute inset-0 opacity-70" />
-        <div aria-hidden className="absolute inset-0 hero-glow" />
+        {/* The stage's own surface, so the reveal changes nothing but the car
+            arriving on it. */}
         <div
           aria-hidden
-          className="absolute inset-0 opacity-0 motion-safe:opacity-100 motion-safe:animate-[sheenSweep_6s_ease-in-out_infinite]"
-          style={{
-            background:
-              "linear-gradient(105deg, transparent 36%, color-mix(in oklab, var(--color-accent) 14%, transparent) 50%, transparent 64%)",
-          }}
+          className="stage-backdrop absolute inset-0 sideways:[--stage-backdrop-x:76%]"
         />
+        <div aria-hidden data-car-room="" className={STAGE_SCRIM} />
+        <div ref={lightRef} aria-hidden className="intro-light absolute inset-0" />
 
         <div className="relative mx-auto flex w-full max-w-container flex-1 flex-col px-5 py-8 md:px-8 md:py-12 sideways:py-4">
           <div className="flex items-center gap-2.5">

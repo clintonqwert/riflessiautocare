@@ -11,6 +11,7 @@ import { ACT_ATTRIBUTE, useScrollStory } from "./useScrollStory";
 import { useKeepPlace } from "./useKeepPlace";
 import { StageBoundary } from "./StageBoundary";
 import { StageFallback } from "./StageFallback";
+import { STAGE_SCRIM } from "./stage-surface";
 
 // ssr:false has to live inside a Client Component for the code split to work
 // (next/dist/docs/01-app/02-guides/lazy-loading.md). This is the boundary that
@@ -236,6 +237,10 @@ export function CinematicSequence({ acts, slots, actions }: CinematicSequencePro
   );
   const handleFailed = useCallback(() => setFailed(true), []);
   const handleIntro = useCallback(() => setIntro(true), []);
+  // Development only: the tuner waits until the intro has lifted, so it does
+  // not cover the intro being tested.
+  const [introUp, setIntroUp] = useState(false);
+  const handleIntroUp = useCallback((up: boolean) => setIntroUp(up), []);
 
   useKeepPlace(containerRef, capability);
   useScrollStory(containerRef, staged, handleVisibility);
@@ -243,7 +248,12 @@ export function CinematicSequence({ acts, slots, actions }: CinematicSequencePro
 
   return (
     <div ref={containerRef} className="relative bg-surface">
-      <IntroCurtain phase={phase} settled={settled} onShow={handleIntro} />
+      <IntroCurtain
+        phase={phase}
+        settled={settled}
+        onShow={handleIntro}
+        onUpChange={handleIntroUp}
+      />
       {/* lvh, not svh: a phone's toolbar slides away on scroll, and a stage
           sized to the smaller viewport would stop short of the screen's edge. */}
       <div
@@ -271,11 +281,11 @@ export function CinematicSequence({ acts, slots, actions }: CinematicSequencePro
         */}
         <div
           data-car-room={capability !== "static" ? "" : undefined}
-          className="absolute inset-0 bg-[linear-gradient(180deg,var(--color-surface)_0%,color-mix(in_oklab,var(--color-surface)_82%,transparent)_45%,transparent_100%)] md:bg-[linear-gradient(100deg,var(--color-surface)_0%,var(--color-surface)_38%,color-mix(in_oklab,var(--color-surface)_92%,transparent)_54%,transparent_82%)] car-room:bg-[linear-gradient(180deg,var(--color-surface)_0%,color-mix(in_oklab,var(--color-surface)_70%,transparent)_35%,transparent_55%)] sideways:bg-[linear-gradient(90deg,var(--color-surface)_0%,color-mix(in_oklab,var(--color-surface)_92%,transparent)_38%,transparent_66%)]"
+          className={STAGE_SCRIM}
         />
       </div>
 
-      {StageTuner && staged && <StageTuner onPreviewChange={setPreviewing} />}
+      {StageTuner && staged && !introUp && <StageTuner onPreviewChange={setPreviewing} />}
 
       {/* Pulled back over the sticky stage so the acts scroll across it. */}
       <div className="relative -mt-[100lvh]">

@@ -177,6 +177,27 @@
   pointer-events: none;
 }
 
+/* The intro's flashlight. It rests where the car will appear (right of the
+   copy on wide screens, below it on a phone) until the pointer or a finger
+   moves it; IntroCurtain then writes the position in px. Screen blending only
+   ever lightens the surface beneath, the way a light would. */
+@utility intro-light {
+  --intro-light-x: 68%;
+  --intro-light-y: 50%;
+  mix-blend-mode: screen;
+  background: radial-gradient(
+    circle at var(--intro-light-x) var(--intro-light-y),
+    color-mix(in oklab, #ffffff 20%, transparent) 0,
+    color-mix(in oklab, var(--color-accent) 12%, transparent) 7rem,
+    color-mix(in oklab, var(--color-accent) 4%, transparent) 13rem,
+    transparent 20rem
+  );
+  @media (width < 48rem) {
+    --intro-light-x: 50%;
+    --intro-light-y: 72%;
+  }
+}
+
 @keyframes introFailsafe {
   to {
     opacity: 0;
