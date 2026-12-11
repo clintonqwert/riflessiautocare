@@ -35,7 +35,8 @@ The procedural approach is preserved in git history if it is ever wanted back.
 
 ## How it was prepared
 
-Reduced from **19.07 MB to 2.05 MB** by `scripts/prepare-car-model.mjs`:
+Reduced from **19.07 MB to 2.05 MB** by `scripts/prepare-car-model.mjs`
+(counting 1 MB as 1024 × 1024 bytes; Finder shows 2.15 MB):
 
 1. **Dropped cabin trim and badging by material name.** This asset names every
    node `Object_41`, so node-name matching finds nothing — all the meaning is in
@@ -111,8 +112,7 @@ anyone with a warm cache, like the swap had silently failed.
 It drops hidden geometry, strips textures, compresses with meshopt, and
 reports whether it found paint materials —
 if it did not, the stage cannot recolour the car and the `paint` pattern in
-`car-parts.ts` needs adjusting to the new asset's naming. Verified against the
-current asset: it reproduces the shipped 1.14 MB file exactly.
+`car-parts.ts` needs adjusting to the new asset's naming.
 
 Then:
 

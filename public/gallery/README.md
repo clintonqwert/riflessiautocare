@@ -143,7 +143,7 @@ elsewhere as well.
 
 ## What is here now
 
-Placeholder stock, which the site currently treats as temporary — see
-`docs/maintenance/IMAGE-CREDITS.md`. Your photos replace it entirely, and once
-they do, that file and the footer's stock credit should both be cleaned up.
-Tell me when you have dropped them in and I will do that pass.
+Your own photos: the before/after pairs and the showcase. The stock photos still
+on the site are in `public/images/`, listed in
+`docs/maintenance/IMAGE-CREDITS.md`. This folder's clean-up script doesn't cover
+them, so send replacements over instead of adding them yourself.

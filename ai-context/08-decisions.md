@@ -1,5 +1,13 @@
 # Riflessi decision log
 
+## 2026-12-11 — Phones start sharp and step down only where it helps
+
+**Decision:** Touch devices draw the car at up to 2× and try 1.5×, then 1×, when it runs under 40 frames a second. If a lower step isn't clearly faster, the stage goes back up (`src/components/cinema/pixel-density.ts`).
+
+**Reason:** The owner saw a soft car on their phone. A low frame rate doesn't always mean the picture is too heavy: Low Power Mode holds an iPhone at 30, where fewer pixels only blur the car.
+
+**Consequence:** A slow phone changes resolution in its first seconds on the stage. The owner checked the result on their own phone, including in Low Power Mode.
+
 ## 2026-12-11 — Payment, cancellation, and how long details are kept
 
 **Decision:** Half the agreed price is due at drop-off and the rest at pickup, with nothing charged at booking. Cancelling or moving an appointment takes 24 hours' notice, with no fee before drop-off. Requests that don't lead to work are kept for at least a year and deleted within 18 months, and records of work done are kept for six years after the end of the tax year. No phone number is published.

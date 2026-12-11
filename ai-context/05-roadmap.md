@@ -4,7 +4,7 @@
 
 1. Have a lawyer review the legal pages and fill their `TODO(owner)` gaps (registered business name, insurance, deleting Formspree's copy).
    Done: domain live and contact email receiving (2026-09-28); pricing and the stats figures owner-confirmed, and 1.0.0 released (2026-09-29); one real submission from each form confirmed in the inbox, and `v1.0.0` tagged (2026-10-06).
-2. Replace temporary stock imagery with the business's own photography before presenting the gallery as proof of work.
+2. Replace the six remaining stock photos with the business's own. They stay for now (2026-12-11); the backlog lists them.
 
 ## Already in place
 
