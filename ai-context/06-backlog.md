@@ -2,7 +2,10 @@
 
 ## Launch readiness
 
-- Have the legal pages reviewed and fill their `TODO(owner)` gaps, and decide whether to publish a phone number. Confirm one real submission from each form on the live site reaches the inbox.
+- Have the legal pages reviewed and fill their remaining `TODO(owner)` gaps: the registered business name (not registered yet), insurance, and deleting Formspree's copy. Confirm one real submission from each form on the live site reaches the inbox.
+- Every six months, delete questions and unbooked requests that are over a year old from the inbox, and old alerts from Slack. The privacy policy promises the inbox part within 18 months.
+- Ask the lawyer what happens to the half already paid if someone cancels after drop-off, and whether declining a booking counts as a decision under PIPA s. 35.
+- Mention half at drop-off where people book. Today it is only on `/terms`, which the booking form doesn't link to.
 - Replace all temporary stock photos with legitimate Riflessi photography.
 
 ## Engineering protection

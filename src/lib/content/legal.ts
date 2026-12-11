@@ -4,8 +4,8 @@
  * TODO(owner): these are plain-language drafts describing how the site
  * actually behaves — they are NOT legal advice and have not been reviewed by
  * a lawyer. Have them reviewed as soon as possible, and
- * fill the TODO(owner) gaps flagged inline (retention period, cancellation
- * policy, insurance wording, registered business name).
+ * fill the TODO(owner) gaps flagged inline (Formspree's copy, insurance
+ * wording, registered business name).
  *
  * Accuracy rule: every statement here must match what the code really does.
  * If the data pipeline changes (new field, new processor, new analytics),
@@ -71,11 +71,12 @@ const privacySections: LegalSection[] = [
   {
     heading: "How long it is kept",
     paragraphs: [
-      "Booking requests and questions are kept for as long as needed to answer them, serve the appointment, and hold a basic record of work performed on your vehicle. Requests that never turn into a booking are cleared out once they are clearly stale.",
+      "Questions, and booking requests that don't lead to work on your vehicle, are kept for at least one year and deleted from the business's inbox within 18 months.",
+      "If work is done, the booking and payment records for it are kept for six years after the end of that tax year, which is how long Canadian tax rules generally require business records to be kept.",
       "The copy Formspree keeps is held on Formspree's terms: for as long as the business's Formspree account is active. Details sent to Slack stay there until the business deletes them or Slack's own limits remove them.",
-      // TODO(owner): set a concrete retention period (e.g. 24 months) and state it here.
-      // TODO(owner): if submissions can be deleted in the Formspree dashboard,
-      // commit to clearing that copy too and say so here instead.
+      // TODO(owner): Formspree says submissions are stored until deleted, and
+      // that the Free plan shows only the last 30 days. Once deleting one in the
+      // dashboard is confirmed, commit to clearing that copy too and say so here.
     ],
   },
   {
@@ -95,7 +96,7 @@ const privacySections: LegalSection[] = [
     heading: "Changes",
     paragraphs: [
       "If this policy changes, the revised version is posted here with a new date at the top. Material changes to how the information you send is handled will be described rather than quietly edited in.",
-      "December 11, 2026: if a submission can't be delivered, its details now go to a private Slack channel (see “Where it goes”).",
+      "December 11, 2026: if a submission can't be delivered, its details now go to a private Slack channel (see “Where it goes”). “How long it is kept” now gives specific periods.",
       "September 28, 2026: a contact form was added, and both forms now deliver through Formspree (see “Where it goes”).",
     ],
   },
@@ -106,8 +107,8 @@ const termsSections: LegalSection[] = [
     heading: "About these terms",
     paragraphs: [
       `These terms cover your use of this website and the detailing services offered by ${BUSINESS_NAME}, operating in Metro Vancouver, British Columbia. Using the site means you accept them.`,
-      // TODO(owner): insert the registered business name / sole proprietorship
-      // details once confirmed, if they differ from the trading name.
+      // TODO(owner): the business isn't registered yet (2026-12-11). Add the
+      // registered name here once it is, if it differs from the trading name.
     ],
   },
   {
@@ -122,6 +123,12 @@ const termsSections: LegalSection[] = [
     paragraphs: [
       "Prices on this site are listed by vehicle size and are what most vehicles in that size pay for that service.",
       "Condition can change the work required. Heavy soiling, pet hair, mould, smoke odour, or neglected paint take materially more time. Where that applies, it is raised with you at drop-off and any difference is agreed before work starts. Nothing is added to the price after the fact.",
+    ],
+  },
+  {
+    heading: "Payment",
+    paragraphs: [
+      "Nothing is charged when you book. Half of the agreed price is due when you drop the vehicle off, before work starts, and the rest is due when you pick it up.",
     ],
   },
   {
@@ -147,17 +154,15 @@ const termsSections: LegalSection[] = [
   {
     heading: "Cancelling or rescheduling",
     paragraphs: [
-      "Plans change. Let us know as early as you can and the slot can usually be moved — because only one vehicle is booked at a time, a late cancellation leaves the bay empty for the day.",
-      // TODO(owner): confirm whether a deposit, notice window, or late-cancellation
-      // fee applies, and state it explicitly here before launch.
-      "Specific cancellation arrangements, if any apply to your booking, are set out in your booking confirmation.",
+      `Plans change. To cancel or move your appointment, email ${CONTACT_EMAIL} at least 24 hours before you are due to drop the vehicle off. Only one vehicle is booked at a time, so a late cancellation leaves the bay empty for the day.`,
+      "There is no fee for cancelling before drop-off.",
     ],
   },
   {
     heading: "Liability",
     paragraphs: [
       "Work is carried out with reasonable care and skill, using methods appropriate to the vehicle's condition.",
-      "Nothing in these terms limits liability for anything that cannot lawfully be limited. Otherwise, liability is limited to the amount paid for the service in question, and does not extend to indirect losses such as lost time or loss of use.",
+      "Nothing in these terms limits liability for anything that cannot lawfully be limited. Otherwise, liability is limited to the agreed price of the service in question, and does not extend to indirect losses such as lost time or loss of use.",
       // TODO(owner): confirm insurance coverage and state it plainly here.
       // Do not publish a coverage claim until it is verified.
     ],
