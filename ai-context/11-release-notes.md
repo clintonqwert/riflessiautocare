@@ -2,7 +2,26 @@
 
 Each release is tagged `vX.Y.Z` on `main` and published as a GitHub release. Milestones are listed under the release that shipped them, newest first.
 
-## Unreleased
+## v1.2.0 — 2026-12-11
+
+A first visit now opens on a short intro, the car is sharper on phones, and the site is easier to use with a keyboard or screen reader. No change to pricing, routes, or how bookings are sent.
+
+### 2026-12-11 — A sharper car on phones (#33)
+
+- Phones and tablets draw the car with up to 78% more pixels than before. One that runs slowly tries a softer picture, and keeps it only if that makes it smoother.
+- Fixed: an iPhone in Low Power Mode dropped the car to a blurry picture for the rest of the visit. It now softens for about 3 seconds near the start, then goes back to sharp.
+- Some phones will run the car less smoothly than in 1.1.0 in exchange.
+
+### 2026-12-11 — Accessibility fixes (#30)
+
+- Every page has a main landmark, the phone booking bar is announced as navigation, and the photo carousel is announced as a list.
+- The footer's 3D-model credit, the notes under the film, and the process step numbers on the homepage are easier to read.
+- The logo's link text matches its label.
+
+### 2026-12-11 — Speed and maintenance (#31, #32)
+
+- The first two photos in the "Il Portfolio" carousel load only when a visitor gets near them, which saves 54 KB on homepage visits that don't reach it.
+- The site runs on Node 22, the version CI tests. Dependabot proposes dependency updates.
 
 ### 2026-12-10 — An intro while the homepage car loads (#28)
 
