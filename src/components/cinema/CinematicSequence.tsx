@@ -4,12 +4,15 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { CinemaAct } from "@/lib/content/cinema";
 import { cn } from "@/lib/utils";
-import { useStageCapability, useStageLoadTiming } from "./capability";
+import { useStageCapability, useStageLoadTiming, type StagePhase } from "./capability";
+import { IntroCurtain } from "./IntroCurtain";
+import { LightHint } from "./LightHint";
 import { usePointerLight } from "./light-input";
 import { ACT_ATTRIBUTE, useScrollStory } from "./useScrollStory";
 import { useKeepPlace } from "./useKeepPlace";
 import { StageBoundary } from "./StageBoundary";
 import { StageFallback } from "./StageFallback";
+import { STAGE_SCRIM } from "./stage-surface";
 
 // ssr:false has to live inside a Client Component for the code split to work
 // (next/dist/docs/01-app/02-guides/lazy-loading.md). This is the boundary that
@@ -50,17 +53,24 @@ interface CinematicSequenceProps {
 function StageLayer({
   active,
   onCoveredChange,
+  onPhase,
   onFailed,
 }: {
   active: boolean;
   /** Whether the scene now hides the fallback completely. */
   onCoveredChange: (covered: boolean) => void;
+  /** How far the car has got, for the intro curtain. */
+  onPhase: (phase: StagePhase) => void;
   onFailed: () => void;
 }) {
   const [carReady, setCarReady] = useState(false);
   const [rebuilds, setRebuilds] = useState(0);
 
-  const handleReady = useCallback(() => setCarReady(true), []);
+  const handleReady = useCallback(() => {
+    setCarReady(true);
+    onPhase("ready");
+  }, [onPhase]);
+  const handleCompiling = useCallback(() => onPhase("compiling"), [onPhase]);
   const handleContextLost = useCallback(() => {
     onCoveredChange(false);
     setCarReady(false);
@@ -89,6 +99,7 @@ function StageLayer({
           key={rebuilds}
           active={active}
           onReady={handleReady}
+          onCompiling={handleCompiling}
           onContextLost={handleContextLost}
           onRefused={onFailed}
         />
@@ -211,17 +222,27 @@ export function CinematicSequence({ acts, slots, actions }: CinematicSequencePro
   const [previewing, setPreviewing] = useState(false);
   const [covered, setCovered] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [intro, setIntro] = useState(false);
+  const [phase, setPhase] = useState<StagePhase>("loading");
 
-  // The layout follows the capability straight away; the download may wait.
+  // The layout follows the capability straight away; the download may wait,
+  // unless the intro curtain is up and waiting for it.
   const cinematic = capability === "cinematic";
-  const loading = useStageLoadTiming(cinematic);
+  const loading = useStageLoadTiming(cinematic, intro);
   const staged = loading && !failed;
+  // Lifts the intro at once: there is no car to wait for.
+  const noCar = failed || capability === "static";
 
   const handleVisibility = useCallback(
     (visible: boolean) => setStageVisible(visible),
     [],
   );
   const handleFailed = useCallback(() => setFailed(true), []);
+  const handleIntro = useCallback(() => setIntro(true), []);
+  // Whether the intro is covering the page. The hint beside the car waits for
+  // it to lift, and so does the development tuner, which would cover it.
+  const [introUp, setIntroUp] = useState(false);
+  const handleIntroUp = useCallback((up: boolean) => setIntroUp(up), []);
 
   useKeepPlace(containerRef, capability);
   useScrollStory(containerRef, staged, handleVisibility);
@@ -229,6 +250,12 @@ export function CinematicSequence({ acts, slots, actions }: CinematicSequencePro
 
   return (
     <div ref={containerRef} className="relative bg-surface">
+      <IntroCurtain
+        phase={phase}
+        noCar={noCar}
+        onShow={handleIntro}
+        onUpChange={handleIntroUp}
+      />
       {/* lvh, not svh: a phone's toolbar slides away on scroll, and a stage
           sized to the smaller viewport would stop short of the screen's edge. */}
       <div
@@ -242,6 +269,7 @@ export function CinematicSequence({ acts, slots, actions }: CinematicSequencePro
           <StageLayer
             active={stageVisible && !previewing}
             onCoveredChange={setCovered}
+            onPhase={setPhase}
             onFailed={handleFailed}
           />
         )}
@@ -255,11 +283,17 @@ export function CinematicSequence({ acts, slots, actions }: CinematicSequencePro
         */}
         <div
           data-car-room={capability !== "static" ? "" : undefined}
-          className="absolute inset-0 bg-[linear-gradient(180deg,var(--color-surface)_0%,color-mix(in_oklab,var(--color-surface)_82%,transparent)_45%,transparent_100%)] md:bg-[linear-gradient(100deg,var(--color-surface)_0%,var(--color-surface)_38%,color-mix(in_oklab,var(--color-surface)_92%,transparent)_54%,transparent_82%)] car-room:bg-[linear-gradient(180deg,var(--color-surface)_0%,color-mix(in_oklab,var(--color-surface)_70%,transparent)_35%,transparent_55%)] sideways:bg-[linear-gradient(90deg,var(--color-surface)_0%,color-mix(in_oklab,var(--color-surface)_92%,transparent)_38%,transparent_66%)]"
+          className={STAGE_SCRIM}
         />
+
+        {/* After the intro, its instruction waits beside the car, above the
+            scrim so nothing dims it. */}
+        {intro && (
+          <LightHint show={!introUp && phase === "ready" && staged && stageVisible} />
+        )}
       </div>
 
-      {StageTuner && staged && <StageTuner onPreviewChange={setPreviewing} />}
+      {StageTuner && staged && !introUp && <StageTuner onPreviewChange={setPreviewing} />}
 
       {/* Pulled back over the sticky stage so the acts scroll across it. */}
       <div className="relative -mt-[100lvh]">

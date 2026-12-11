@@ -361,6 +361,8 @@ interface PaintStageProps {
   active: boolean;
   /** The car is in the scene and ready to draw, so the stage is worth showing. */
   onReady: () => void;
+  /** The car is in the scene and its shaders are compiling. */
+  onCompiling?: () => void;
   onContextLost: () => void;
   /** The browser would not give the stage a WebGL context at all. */
   onRefused: () => void;
@@ -374,6 +376,7 @@ interface PaintStageProps {
 export default function PaintStage({
   active,
   onReady,
+  onCompiling,
   onContextLost,
   onRefused,
 }: PaintStageProps) {
@@ -387,6 +390,10 @@ export default function PaintStage({
   // Measured from the loaded model rather than assumed, so the plinth stays
   // under the wheels if the car is rescaled or replaced.
   const [groundY, setGroundY] = useState<number | null>(null);
+  // Fires as Warmup mounts: the car is in, and only the shaders are left.
+  useEffect(() => {
+    if (groundY !== null) onCompiling?.();
+  }, [groundY, onCompiling]);
   const handleGroundY = useCallback((y: number) => setGroundY(y), []);
 
   const [warm, setWarm] = useState(false);

@@ -10,10 +10,17 @@ import { detectStageProfile, PHONE_QUERY } from "./stage-profile";
  */
 export type StageCapability = "cinematic" | "static";
 
-const MIN_CPU_CORES = 4;
-const MIN_DEVICE_MEMORY_GB = 4;
+/**
+ * How far the stage has got: the car downloading, its shaders compiling, ready
+ * to draw. Real steps, reported by PaintStage, not a guessed percentage. A
+ * rebuild after a lost WebGL context goes through them again.
+ */
+export type StagePhase = "loading" | "compiling" | "ready";
 
-const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+export const MIN_CPU_CORES = 4;
+export const MIN_DEVICE_MEMORY_GB = 4;
+
+export const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 /** The primary pointer is a finger: phones, tablets, some TV browsers. */
 const TOUCH_QUERY = "(pointer: coarse)";
 
@@ -131,8 +138,10 @@ const IDLE_TIMEOUT = 2000;
  * When to start downloading the stage. Straight away with a mouse; on touch
  * devices only once the page has loaded and the browser is idle, because the
  * car is a couple of megabytes and the copy and the booking button come first.
+ * `immediate` skips that wait: the intro curtain is up, and the car is what it
+ * is waiting for.
  */
-export function useStageLoadTiming(enabled: boolean): boolean {
+export function useStageLoadTiming(enabled: boolean, immediate = false): boolean {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -150,7 +159,7 @@ export function useStageLoadTiming(enabled: boolean): boolean {
       }
     };
 
-    if (!isTouchDevice()) {
+    if (immediate || !isTouchDevice()) {
       timer = setTimeout(start, 0);
     } else if (document.readyState === "complete") {
       whenIdle();
@@ -163,7 +172,7 @@ export function useStageLoadTiming(enabled: boolean): boolean {
       if (idle !== undefined) window.cancelIdleCallback(idle);
       clearTimeout(timer);
     };
-  }, [enabled, ready]);
+  }, [enabled, ready, immediate]);
 
   return enabled && ready;
 }

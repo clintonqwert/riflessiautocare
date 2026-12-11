@@ -1,5 +1,31 @@
 # Riflessi decision log
 
+## 2026-12-10 — A capped intro covers the homepage while the car loads
+
+**Decision:** A fresh landing on the homepage opens on a full-screen intro (`IntroCurtain`), held until the car is ready, so the page is revealed with the car already on stage. The owner chose a capped intro over one that waits for the car however long it takes, and over a loader inside the car's window that would leave the copy showing.
+
+- It is shown only where the stage will run, decided before the first paint by an inline script that applies the stage's own checks, apart from WebGL (`intro.ts`, tested against `decideCapability`'s thresholds). It is not shown again in the same visit, nor on a reload, the back button, or a link to a section.
+- It stays up at least 2.5 s and never more than 4 s from landing. "Skip intro" and Escape lift it. If the car is not ready by the cap, the page shows as before and the car fades in when it arrives.
+- 2.5 s is enough for the eyebrow and headline at an average adult reading speed (238 words a minute, Brysbaert 2019), plus a first try of the light. The hint needs about 3 s more. Instead of holding everyone that long, it is repeated beside the car once the intro lifts and the car is on stage (`LightHint`). It goes when the light is moved or the page scrolls, but not in its first 1.5 s, and after 6 s at most. The owner chose this over a 3.5 s minimum and a 5 s cap.
+- The markup is server-rendered with `hidden` and is only shown by that script. If the page's JavaScript never runs, CSS lifts it at 4.5 s. A page that hydrates after that never shows it again, and one that hydrates after the 4 s cap fades it without taking scroll or focus.
+- If no car is coming after all (no WebGL, or the download failed), it lifts at once instead of holding the minimum.
+- While it is up, the page behind is inert and can't scroll, Lenis included. Once lifted, it stays lifted.
+- While it is up, touch devices start the 3D download at once. This is an exception to the rule below that the download waits for page load and idle.
+
+**Reason:**
+
+- The light play is the page's main idea, and the intro says so before anything else. Revealing a page whose car arrives seconds later undersells it.
+- A cap keeps a slow connection from standing between a visitor and the booking button. Showing it only on fresh landings keeps it out of the way of returning readers and of `useKeepPlace`.
+
+**Consequence:**
+
+- On capable devices the copy and the booking button are covered for 2.5–4 s on the first homepage visit of a session. The "never block" rule is relaxed for this one, capped moment, and nowhere else.
+- Lighthouse mobile is unchanged against #27 on the same machine: median of 5, both 93, simulated LCP 3.1 s, CLS 0, blocking time 100 ms against 110 ms. The hero paints under the intro at once (observed LCP about 70 ms in both). The 99 / 0.9 s recorded for #27 came from a different Lighthouse setup.
+- **Release gate (auditor, P1-3):** after deploying, watch Vercel Speed Insights for the homepage on mobile for a week. If INP p75 goes above 200 ms, or LCP p75 above 2.5 s, against the 1.1.0 baseline, go back to deferring the phone download to load and idle. The lab can't measure this, because it needs a phone's GPU.
+- A long shader compile on a slow phone freezes the main thread, and Skip, Escape and the cap with it, until it ends. This predates the intro, but the visitor now waits behind a Skip button during it.
+- The intro's wording came from `content-strategist` and was approved by the owner. It drops "showroom" per the copy rule in `cinema.ts`, and makes no claim about the business.
+- The text the intro showed on a timer is not lost when it lifts: the hint beside the car repeats it (WCAG 2.2.1, Timing Adjustable).
+
 ## 2026-12-10 — Phones and tablets get the homepage stage
 
 **Decision:** Touch devices get the interactive car. This reverses the gate that kept the stage to wide screens with a mouse.

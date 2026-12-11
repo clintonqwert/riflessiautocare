@@ -157,6 +157,59 @@
     );
 }
 
+/* Homepage intro (IntroCurtain). Hidden unless the inline script chose to show
+   it before the first paint, so no-JS visitors and crawlers never see it. Until
+   React takes over (data-live) a fail-safe lifts it on its own: a page whose
+   scripts never run must not stay covered. The fail-safe moment and the fade
+   come from intro.ts, as custom properties on the curtain; the values here are
+   only fallbacks. */
+.intro-curtain {
+  display: none;
+}
+.intro-curtain[data-show] {
+  display: flex;
+  transition:
+    opacity var(--intro-fade, 700ms) ease,
+    visibility 0s linear var(--intro-fade, 700ms);
+}
+.intro-curtain[data-show]:not([data-live]) {
+  animation: introFailsafe var(--intro-fade, 700ms) ease var(--intro-failsafe, 4.5s) forwards;
+}
+.intro-curtain[data-show][data-closing] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* The intro's flashlight. It rests where the car will appear (right of the
+   copy on wide screens, below it on a phone) until the pointer or a finger
+   moves it; IntroCurtain then writes the position in px. Screen blending only
+   ever lightens the surface beneath, the way a light would. */
+@utility intro-light {
+  --intro-light-x: 68%;
+  --intro-light-y: 50%;
+  mix-blend-mode: screen;
+  background: radial-gradient(
+    circle at var(--intro-light-x) var(--intro-light-y),
+    color-mix(in oklab, #ffffff 20%, transparent) 0,
+    color-mix(in oklab, var(--color-accent) 12%, transparent) 7rem,
+    color-mix(in oklab, var(--color-accent) 4%, transparent) 13rem,
+    transparent 20rem
+  );
+  @media (width < 48rem) {
+    --intro-light-x: 50%;
+    --intro-light-y: 72%;
+  }
+}
+
+@keyframes introFailsafe {
+  to {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
 @keyframes fadeUp {
   from {
     opacity: 0;

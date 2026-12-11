@@ -18,6 +18,7 @@ import {
   type StageConfig,
 } from "./stage-config";
 import { parseStageFile, serializeStageFile } from "./stage-file";
+import { INTRO_DEV_PARAM, type IntroMode } from "./intro";
 
 /**
  * Development-only control panel for the homepage stage.
@@ -317,6 +318,16 @@ function CameraEditor({
   );
 }
 
+/**
+ * A full page load, not a client-side navigation: the intro's script only ever
+ * runs from the server's HTML, so `router.push` would never show it.
+ */
+function replayIntro(mode: IntroMode) {
+  const url = new URL("/", window.location.origin);
+  url.searchParams.set(INTRO_DEV_PARAM, mode);
+  window.location.assign(url.href);
+}
+
 function readValue(stage: Stage, group: Group, key: string): number | string {
   return (stage.config[group] as Record<string, number | string>)[key];
 }
@@ -509,6 +520,25 @@ function TunerPanel({ onPreviewChange }: StageTunerProps) {
         </p>
         <button type="button" onClick={() => setOpen(false)} className={button}>
           Hide
+        </button>
+      </div>
+
+      {/* Loads the homepage afresh with the intro forced on (intro.ts), so the
+          whole sequence plays: download, shader warm-up and the lift. */}
+      <div role="group" aria-label="Intro" className="mb-3 grid grid-cols-2 gap-1">
+        <button
+          type="button"
+          onClick={() => replayIntro("auto")}
+          className={button}
+        >
+          Replay intro
+        </button>
+        <button
+          type="button"
+          onClick={() => replayIntro("hold")}
+          className={button}
+        >
+          Hold intro
         </button>
       </div>
 
