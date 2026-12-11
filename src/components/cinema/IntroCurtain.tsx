@@ -256,10 +256,10 @@ export function IntroCurtain({ phase, settled, onShow, onUpChange }: IntroCurtai
             <div aria-hidden className="riflesso-line mt-7 w-24 sideways:mt-2.5" />
             <p className="mt-6 max-w-lg text-lg leading-relaxed text-muted md:text-xl sideways:mt-2.5 sideways:text-sm sideways:leading-normal">
               <span className="pointer-coarse:hidden">
-                Move your cursor. The light follows — here, and across the car&apos;s paint.
+                Move your cursor. The light follows, here and across the car&apos;s paint.
               </span>
               <span className="hidden pointer-coarse:inline">
-                Drag a finger. The light follows — here, and across the car&apos;s paint.
+                Drag a finger. The light follows, here and across the car&apos;s paint.
               </span>
             </p>
           </div>
